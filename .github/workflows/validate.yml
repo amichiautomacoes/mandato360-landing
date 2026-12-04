@@ -1,0 +1,60 @@
+name: Validar Next.js
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Qualidade, compilacao e navegador
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Obter os arquivos
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Instalar dependencias pelo arquivo de versoes
+        run: npm ci --include=dev --no-audit --no-fund
+
+      - name: Conferir codigo, tipos e interacoes
+        run: npm run check
+
+      - name: Compilar a versao de producao
+        run: npm run build
+
+      # Chrome fornece os codecs usados pelos videos MP4 da landing.
+      - name: Preparar Chrome para os testes
+        run: npx --no-install playwright install --with-deps chrome
+
+      - name: Testar no navegador
+        run: npm run test:browser
+
+      - name: Guardar os resultados do navegador
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-validation
+          path: .qa/browser/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7

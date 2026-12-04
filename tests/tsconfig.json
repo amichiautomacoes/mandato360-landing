@@ -1,0 +1,19 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "rootDir": "../src",
+    "outDir": "../.test-build",
+    "noEmit": false,
+    "incremental": false,
+    "plugins": [],
+    "types": []
+  },
+  "include": [
+    "../src/lib/coverflow-session.ts",
+    "../src/lib/hero-video-session.ts",
+    "../src/lib/lightbox-geometry.ts"
+  ],
+  "exclude": ["../node_modules", "../.next"]
+}

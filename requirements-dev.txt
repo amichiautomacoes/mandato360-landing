@@ -1,3 +1,0 @@
--r requirements.txt
-playwright==1.64.0
-imageio-ffmpeg==0.6.0

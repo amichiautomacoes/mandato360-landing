@@ -1,0 +1,25 @@
+# Texto consistente entre Windows, GitHub e o servidor Linux.
+* text=auto eol=lf
+
+# Preserva os bytes da copia Taste e de seu manifesto de importacao.
+.agents/skills/design-taste-frontend/** -text -whitespace
+docs/taste/** -text -whitespace
+
+# Mantem a formatacao original da licenca da fonte.
+public/fonts/Montserrat-OFL.txt -whitespace
+
+# Midias e fontes sao arquivos binarios.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.mp4 binary
+*.webm binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.pdf binary
+*.zip binary

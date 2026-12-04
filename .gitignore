@@ -1,18 +1,23 @@
-# Credenciais locais
+# Configuracao e credenciais locais
 .env
 .env.*
 !.env.example
 
-# Ambiente e arquivos temporários
-.venv/
-venv/
-__pycache__/
-*.py[cod]
-.pytest_cache/
+# Dependencias e arquivos gerados
+node_modules/
+.next/
+out/
+.test-build/
+*.tsbuildinfo
+.npm-cache/
+.npm-logs/
+.cache/
 *.log
+
+# Verificacoes locais e arquivos do sistema
+/.qa/
+/docs/taste/reference-project/
+playwright-report/
+test-results/
 .DS_Store
 Thumbs.db
-
-# Capturas e scripts locais de verificação visual
-.impeccable/verification/
-.impeccable/live/

@@ -1,0 +1,660 @@
+{
+  "status": "browser_functionality_passed_with_open_performance_and_visual_findings",
+  "validated_at_utc": "2026-11-18T05:21:34.353802+00:00",
+  "application_root": ".",
+  "installation": {
+    "command": "npm ci --offline --include=dev",
+    "exit_code": 0,
+    "packages_added": 347,
+    "lockfile": "package-lock.json",
+    "additional_test_dependency": {
+      "name": "@playwright/test",
+      "version": "1.65.1",
+      "packages_added": 3
+    }
+  },
+  "quality": {
+    "command": "npm run check",
+    "exit_code": 0,
+    "lint_errors": 0,
+    "lint_warnings": 0,
+    "route_types": "passed",
+    "strict_typescript": "passed",
+    "interaction_tests": {
+      "recompiled": true,
+      "passed": 21,
+      "failed": 0
+    }
+  },
+  "build": {
+    "command": "npm run build",
+    "exit_code": 0,
+    "output": "standalone",
+    "build_id": "uAxmLXE2ASIg4CIq5igCH",
+    "entrypoint": "node .next/standalone/server.js",
+    "includes_public_and_static": true
+  },
+  "installed_versions": {
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "5.9.3",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.4.6",
+    "@playwright/test": "1.65.1"
+  },
+  "preservation": {
+    "content_sha256": "2a14862586e5a917cf0874cf8371b761e3b230bd269d52d349b9e91cec33cc63",
+    "public": {
+      "files": 153,
+      "bytes": 43332638,
+      "sha256": "0f6eb2a26024dd59a80a0fa2bd1b06e5df6dfbbcd34d0aa78e8d50dfe2de5789"
+    },
+    "taste": {
+      "files": 1617,
+      "bytes": 36119617,
+      "sha256": "77aff1dc8a74fe1b53dcd7b2547e6abc243612a01d2249371a145b6d258b5428"
+    },
+    "taste_support": {
+      "files": 977,
+      "bytes": 125149813,
+      "sha256": "550c87a4381d8dca6c289673702298f4632edee1e04f0a4d8cde542885c366b7"
+    },
+    "verified_against_original_media_manifest": true
+  },
+  "cleanup": {
+    "removed_paths": [
+      "app.py",
+      "requirements.txt",
+      "requirements-dev.txt",
+      "content.json",
+      "debug.log",
+      "static",
+      "templates",
+      "assets",
+      "tools",
+      ".venv",
+      "__pycache__",
+      ".impeccable",
+      "docs/baseline",
+      "docs/migration",
+      "frontend",
+      "src/data/assets-manifest.json",
+      "public/.gitkeep"
+    ],
+    "git_credentials_preserved_in": ".env.git.local"
+  },
+  "runtime_validation": {
+    "method": "Production standalone server tested with Playwright and headless Chrome, with simulated mobile input.",
+    "browser_test_stats": {
+      "startTime": "2026-11-18T05:02:50.328Z",
+      "duration": 116474.723,
+      "expected": 34,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "javascript_errors": 0,
+    "all_gallery_images_verified": 34,
+    "public_routes": [
+      "/",
+      "/dashboard",
+      "/api/health"
+    ],
+    "not_found_status": 404,
+    "dashboard_target": "Test URL injected at runtime; live Streamlit service not visited.",
+    "report": "docs/browser-validation.md"
+  },
+  "publication": {
+    "platform": "EasyPanel",
+    "build_path": "/",
+    "builder": "Dockerfile",
+    "dockerfile": "Dockerfile",
+    "internal_protocol": "HTTP",
+    "port": 3000,
+    "hostname": "0.0.0.0",
+    "healthcheck": "/api/health",
+    "runtime_user": "node",
+    "required_configuration": {
+      "DASHBOARD_URL": "Public HTTP/HTTPS URL of the separate Streamlit service."
+    },
+    "container_build": "To be executed on EasyPanel; not executed locally, as requested.",
+    "deployment": "Prepared locally; not deployed in this task."
+  },
+  "limits": [
+    "Mobile inputs were emulated; physical devices, Safari and Firefox were not exercised.",
+    "The headless Chrome build kept document.hidden false when switching pages; real tab visibility was not proven. Unit tests cover that controller branch with simulated APIs.",
+    "The Taste performance transfer budget still fails at both widths; visual heuristics are classified in the browser report.",
+    "Docker image construction and public-domain validation remain for EasyPanel, as requested."
+  ],
+  "browser_validation": {
+    "report": "docs/browser-validation.md",
+    "playwright": {
+      "version": "1.65.1",
+      "channel": "chrome",
+      "headless": true,
+      "passed": 34,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0,
+      "viewports": [
+        [
+          320,
+          780
+        ],
+        [
+          390,
+          844
+        ],
+        [
+          768,
+          1024
+        ],
+        [
+          820,
+          1180
+        ],
+        [
+          821,
+          900
+        ],
+        [
+          1024,
+          768
+        ],
+        [
+          1440,
+          900
+        ]
+      ],
+      "local_results": ".qa/browser/results.json"
+    },
+    "contrast": {
+      "before": 1.9833341320730407,
+      "after": 9.80864196385546,
+      "minimum_asserted": 4.5,
+      "tested_states": [
+        "normal",
+        "hover",
+        "focus",
+        "pressed"
+      ]
+    },
+    "image_optimization": [
+      {
+        "name": "whatsapp",
+        "status": 200,
+        "format": "image/webp",
+        "originalBytes": 937655,
+        "optimizedBytes": 2068
+      },
+      {
+        "name": "logo",
+        "status": 200,
+        "format": "image/webp",
+        "originalBytes": 66327,
+        "optimizedBytes": 4154
+      }
+    ],
+    "taste": {
+      "complete_initial": {
+        "widths": [
+          1440,
+          1024,
+          820,
+          768,
+          390
+        ],
+        "counts": {
+          "FAIL": 133,
+          "WARN": 18
+        },
+        "report": ".qa/taste/consistency/report.json"
+      },
+      "quick_after": {
+        "widths": [
+          1440,
+          390
+        ],
+        "counts": {
+          "FAIL": 47,
+          "WARN": 14
+        },
+        "contrast_findings": 0,
+        "report": ".qa/taste/consistency-after/report.json"
+      },
+      "dedicated_layout": {
+        "widths": [
+          1440,
+          1024,
+          821,
+          820,
+          768,
+          390,
+          320
+        ],
+        "overflow_x": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "limitation": "Requires .wrap; application uses .conteiner. Screenshot mode raises an error on the absent sections list. JSON-only mode returns that precondition in all seven sizes.",
+        "report": ".qa/taste/layout.json"
+      },
+      "performance": {
+        "runs_per_width": 3,
+        "results": [
+          {
+            "w": 1440,
+            "rows": [
+              {
+                "name": "host CPU load (before/after)",
+                "value": "84/100 %",
+                "verdict": "WARN",
+                "note": "busy host: timing verdicts capped at WARN, rerun when idle"
+              },
+              {
+                "name": "total transfer",
+                "value": "5520.5 KiB",
+                "verdict": "FAIL",
+                "note": "html 17.6K  css 8K  js 155.3K  font 37.3K  img 1757.6K  media 3527K  other 17.6K"
+              },
+              {
+                "name": "requests",
+                "value": 32,
+                "verdict": "PASS",
+                "note": "26 by load"
+              },
+              {
+                "name": "images bytes",
+                "value": "1757.6 KiB",
+                "verdict": "WARN",
+                "note": "18 files"
+              },
+              {
+                "name": "largest image",
+                "value": "155.7 KiB",
+                "verdict": "PASS",
+                "note": "responsive/raiox-desktop-2-1600.webp"
+              },
+              {
+                "name": "JS parsed",
+                "value": "503.1 KiB",
+                "verdict": "WARN",
+                "note": "9 files, 155.3K gz"
+              },
+              {
+                "name": "CSS",
+                "value": "8 KiB",
+                "verdict": "PASS",
+                "note": "1 files"
+              },
+              {
+                "name": "font families",
+                "value": 1,
+                "verdict": "PASS",
+                "note": "Montserrat"
+              },
+              {
+                "name": "font files",
+                "value": 1,
+                "verdict": "PASS",
+                "note": "37.3K"
+              },
+              {
+                "name": "font bytes",
+                "value": "37.3 KiB",
+                "verdict": "PASS",
+                "note": ""
+              },
+              {
+                "name": "images without width+height",
+                "value": 0,
+                "verdict": "PASS",
+                "note": ""
+              },
+              {
+                "name": "below-fold images not lazy",
+                "value": 1,
+                "verdict": "WARN",
+                "note": "image?url=%2Fimg%2Fwhatsapp-sem-fundo.png&w=64&q=75"
+              },
+              {
+                "name": "oversized images (natural > 2.2x shown)",
+                "value": 0,
+                "verdict": "PASS",
+                "note": ""
+              },
+              {
+                "name": "WebGL live at load",
+                "value": 0,
+                "verdict": "PASS",
+                "note": ""
+              },
+              {
+                "name": "WebGL live at bottom",
+                "value": 0,
+                "verdict": "PASS",
+                "note": ""
+              },
+              {
+                "name": "WebGL peak live",
+                "value": 0,
+                "verdict": "PASS",
+                "note": "0 contexts made in all"
+              },
+              {
+                "name": "long tasks",
+                "value": 2,
+                "verdict": "PASS",
+                "note": "runs 3, 1..2, busy host, max 92ms"
+              },
+              {
+                "name": "blocking time",
+                "value": "39 ms",
+                "verdict": "PASS",
+                "note": "runs 3, 36..79, busy host ms; at load 39ms"
+              },
+              {
+                "name": "FCP (CPU, relative)",
+                "value": "212 ms",
+                "verdict": "PASS",
+                "note": "runs 3, 200..256, busy host"
+              },
+              {
+                "name": "LCP (CPU, relative)",
+                "value": "212 ms",
+                "verdict": "PASS",
+                "note": "runs 3, 200..256, busy host, img"
+              },
+              {
+                "name": "layout shift",
+                "value": "0.005",
+                "verdict": "PASS",
+                "note": "runs 3, 0.005..0.005; at load 0.005"
+              },
+              {
+                "name": "modules loaded, never mounted",
+                "value": 0,
+                "verdict": "PASS",
+                "note": ""
+              },
+              {
+                "name": "broken requests",
+                "value": 0,
+                "verdict": "PASS",
+                "note": ""
+              },
+              {
+                "name": "page height",
+                "value": "7.1 screens",
+                "verdict": "PASS",
+                "note": "DOM 760 nodes"
+              }
+            ]
+          },
+          {
+            "w": 390,
+            "rows": [
+              {
+                "name": "host CPU load (before/after)",
+                "value": "84/100 %",
+                "verdict": "WARN",
+                "note": "busy host: timing verdicts capped at WARN, rerun when idle"
+              },
+              {
+                "name": "total transfer",
+                "value": "4261.4 KiB",
+                "verdict": "FAIL",
+                "note": "html 17.6K  css 8K  js 155.3K  font 37.3K  img 709.5K  media 3316K  other 17.6K"
+              },
+              {
+                "name": "requests",
+                "value": 34,
+                "verdict": "PASS",
+                "note": "29 by load"
+              },
+              {
+                "name": "images bytes",
+                "value": "709.5 KiB",
+                "verdict": "PASS",
+                "note": "20 files"
+              },
+              {
+                "name": "largest image",
+                "value": "143.3 KiB",
+                "verdict": "PASS",
+                "note": "responsive/hero-video-poster-mobile-hq.webp"
+              },
+              {
+                "name": "JS parsed",
+                "value": "503.1 KiB",
+                "verdict": "WARN",
+                "note": "9 files, 155.3K gz"
+              },
+              {
+                "name": "CSS",
+                "value": "8 KiB",
+                "verdict": "PASS",
+                "note": "1 files"
+              },
+              {
+                "name": "font families",
+                "value": 1,
+                "verdict": "PASS",
+                "note": "Montserrat"
+              },
+              {
+                "name": "font files",
+                "value": 1,
+                "verdict": "PASS",
+                "note": "37.3K"
+              },
+              {
+                "name": "font bytes",
+                "value": "37.3 KiB",
+                "verdict": "PASS",
+                "note": ""
+              },
+              {
+                "name": "images without width+height",
+                "value": 0,
+                "verdict": "PASS",
+                "note": ""
+              },
+              {
+                "name": "below-fold images not lazy",
+                "value": 2,
+                "verdict": "WARN",
+                "note": "image?url=%2Fimg%2Flogo-branca.png&w=256&q=75, image?url=%2Fimg%2Fwhatsapp-sem-fundo.png&w=64&q=75"
+              },
+              {
+                "name": "oversized images (natural > 2.2x shown)",
+                "value": 0,
+                "verdict": "PASS",
+                "note": ""
+              },
+              {
+                "name": "WebGL live at load",
+                "value": 0,
+                "verdict": "PASS",
+                "note": ""
+              },
+              {
+                "name": "WebGL live at bottom",
+                "value": 0,
+                "verdict": "PASS",
+                "note": ""
+              },
+              {
+                "name": "WebGL peak live",
+                "value": 0,
+                "verdict": "PASS",
+                "note": "0 contexts made in all"
+              },
+              {
+                "name": "long tasks",
+                "value": 1,
+                "verdict": "PASS",
+                "note": "runs 3, 1..1, busy host, max 112ms"
+              },
+              {
+                "name": "blocking time",
+                "value": "51 ms",
+                "verdict": "PASS",
+                "note": "runs 3, 31..62, busy host ms; at load 51ms"
+              },
+              {
+                "name": "FCP (CPU, relative)",
+                "value": "284 ms",
+                "verdict": "PASS",
+                "note": "runs 3, 252..284, busy host"
+              },
+              {
+                "name": "LCP (CPU, relative)",
+                "value": "284 ms",
+                "verdict": "PASS",
+                "note": "runs 3, 284..312, busy host, img"
+              },
+              {
+                "name": "layout shift",
+                "value": "0.000",
+                "verdict": "PASS",
+                "note": "runs 3, 0.000..0.000; at load 0.000"
+              },
+              {
+                "name": "modules loaded, never mounted",
+                "value": 0,
+                "verdict": "PASS",
+                "note": ""
+              },
+              {
+                "name": "broken requests",
+                "value": 0,
+                "verdict": "PASS",
+                "note": ""
+              },
+              {
+                "name": "page height",
+                "value": "8.2 screens",
+                "verdict": "PASS",
+                "note": "DOM 716 nodes"
+              }
+            ]
+          }
+        ],
+        "report": ".qa/taste/performance.json",
+        "note": "Busy host: timing is local and not field data. Transfer includes the simulated full-page scroll."
+      }
+    },
+    "open_findings": [
+      {
+        "id": "video-transfer",
+        "scope": "performance",
+        "description": "Total transfer exceeds the Taste 3000 KiB budget at 1440 and 390 px, dominated by the original HQ video files."
+      },
+      {
+        "id": "floating-contact-overlap",
+        "scope": "mobile_visual",
+        "description": "The floating WhatsApp control can cover part of a gallery description at certain scroll positions.",
+        "evidence": ".qa/taste/consistency-after/390-04-nav-covers.jpg"
+      }
+    ]
+  },
+  "repository_preparation": {
+    "prepared_at_utc": "2026-11-18T05:42:17.042Z",
+    "branch": "main",
+    "original_head": "0f43923d1a2346230eeb43bd8a29681302945568",
+    "commit_created": false,
+    "push_executed": false,
+    "selection": {
+      "files": 1898,
+      "largest_file": {
+        "path": "public/video/hero-desktop-hq.mp4",
+        "bytes": 3611265
+      },
+      "files_at_least_50_mib": 0,
+      "unexpected_generated_or_legacy_paths": 0,
+      "candidate_secret_findings": 0,
+      "current_git_token_in_existing_history": 0,
+      "historical_blobs_scanned_for_current_git_token": 1227,
+      "taste_files_preserved_byte_for_byte": 1617,
+      "public_files_preserved_byte_for_byte": 153,
+      "local_only": [
+        ".env.git.local",
+        "node_modules/",
+        ".next/",
+        ".qa/",
+        ".cache/",
+        ".npm-cache/",
+        ".npm-logs/",
+        ".test-build/",
+        "docs/taste/reference-project/"
+      ]
+    },
+    "verification": {
+      "quality_check_repeated": "passed",
+      "interaction_tests": {
+        "passed": 21,
+        "failed": 0
+      },
+      "browser_tests_discovered_with_ci_environment": 34,
+      "workflow_yaml": "valid",
+      "manifest_and_lockfile": "consistent",
+      "linux_native_dependencies_in_lockfile": true,
+      "package_registry_hosts": [
+        "registry.npmjs.org"
+      ],
+      "staged_whitespace_check": "passed"
+    },
+    "dependency_audit": {
+      "checked_at_utc": "2026-11-18T05:42:17.044Z",
+      "production": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      },
+      "including_development": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 14,
+        "critical": 0,
+        "total": 14
+      },
+      "development_only": true,
+      "underlying_advisories": [
+        "https://github.com/advisories/GHSA-fc5q-39xc-vjpf"
+      ],
+      "patched_version_reported": null,
+      "packages_changed_by_audit": false
+    },
+    "github_workflow": {
+      "path": ".github/workflows/validate.yml",
+      "triggers": [
+        "push",
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "read"
+      },
+      "browser": "Google Chrome",
+      "automatic_deployment": false,
+      "first_remote_execution": "pending_user_commit_and_push"
+    },
+    "deployment": {
+      "docker_started_locally": false,
+      "docker_image_build": "reserved_for_easypanel",
+      "public_dashboard_url": "configure_DASHBOARD_URL_in_easypanel",
+      "existing_browser_findings": "see_browser_validation_report"
+    }
+  }
+}

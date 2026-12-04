@@ -1,25 +1,30 @@
-FROM python:3.12-slim
-
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
-
+FROM node:22-bookworm-slim AS base
 WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
 
-COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt \
-    && groupadd --system app \
-    && useradd --system --gid app --home-dir /app --no-create-home app
+FROM base AS dependencies
+COPY package.json package-lock.json ./
+RUN npm ci --include=dev --no-audit --no-fund
 
-COPY --chown=app:app app.py content.json ./
-COPY --chown=app:app templates/ ./templates/
-COPY --chown=app:app static/ ./static/
+FROM dependencies AS build
+COPY next.config.ts next-env.d.ts tsconfig.json eslint.config.mjs ./
+COPY src/ ./src/
+COPY tests/ ./tests/
+COPY scripts/ ./scripts/
+COPY public/ ./public/
+RUN npm run check && npm run build
 
-USER app
+FROM base AS production
+ENV NODE_ENV=production \
+    HOSTNAME=0.0.0.0 \
+    PORT=8501
 
+COPY --from=build --chown=node:node /app/.next/standalone ./
+
+USER node
 EXPOSE 8501
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/', timeout=3)"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD node -e "const http=require('node:http');const request=http.get('http://127.0.0.1:'+(process.env.PORT||8501)+'/api/health',response=>{response.resume();process.exit(response.statusCode===200?0:1)});request.on('error',()=>process.exit(1));request.setTimeout(3000,()=>{request.destroy();process.exit(1)});"
 
-CMD ["gunicorn", "--bind", "0.0.0.0:8501", "--workers", "2", "--threads", "4", "--access-logfile", "-", "--error-logfile", "-", "app:app"]
+CMD ["node", "server.js"]
