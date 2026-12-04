@@ -1,0 +1,67 @@
+/* MANDATO 360 · identidade visual v2.1 · 13/11/2026
+   Cores operacionais baseadas nas postagens. Hex amostrados não são originais recuperados.
+   Inter é a fonte de implementação local; a fonte das artes não foi identificada. */
+:root {
+  color-scheme: dark;
+  --m360-bg: #01122a;
+  --m360-surface: #0b2340;
+  --m360-surface-2: #13365b;
+  --m360-text: #ffffff;
+  --m360-muted: #b6c6da;
+  --m360-text-subtle: #90a8c2;
+
+  /* Ênfase de leitura: chamadas, palavras-chave e acabamento quente. */
+  --m360-editorial: #efbd5c;
+  --m360-editorial-light: #f8dea0;
+  --m360-editorial-deep: #bb842f;
+  --m360-editorial-soft: rgb(239 189 92 / 12%);
+
+  /* Informação: gráficos, mapas e interfaces. */
+  --m360-data: #42c8f5;
+  --m360-data-strong: #23b8eb;
+  --m360-data-deep: #0d4280;
+  --m360-data-soft: rgb(66 200 245 / 10%);
+  --m360-border: rgb(126 185 224 / 23%);
+  --m360-border-editorial: rgb(239 189 92 / 42%);
+  --m360-track: #27415b;
+  --m360-success: #37c99b;
+  --m360-warning: #f2bb68;
+  --m360-danger: #f17d85;
+
+  /* Visualização de dados (01/12/2026). Paleta validada sobre #01122A e #0B2340:
+     faixa de luminosidade OKLCH 0,48–0,70, croma ≥ 0,10, ΔE CVD ≥ 14,5 entre vizinhas,
+     contraste ≥ 3:1. Ordem fixa; nunca reciclar cores. Da 5ª série em diante, agrupar em "Outros". */
+  --m360-viz-cat-1: #37acd9; /* ciano de dados */
+  --m360-viz-cat-2: #ac4e87; /* magenta */
+  --m360-viz-cat-3: #c99414; /* ouro de dados */
+  --m360-viz-cat-4: #876cca; /* violeta */
+  --m360-viz-other: #5b7491; /* "Outros" e séries sem identidade */
+  /* Série única com destaque: dourado editorial no item em foco; contexto em tom neutro. */
+  --m360-viz-highlight: var(--m360-editorial);
+  --m360-viz-context: #3a5573;
+  /* Sequencial (magnitude): um só matiz, do escuro ao ciano oficial. */
+  --m360-viz-seq-1: #1a6fa8;
+  --m360-viz-seq-2: #2489c2;
+  --m360-viz-seq-3: #2fa3db;
+  --m360-viz-seq-4: #42c8f5;
+  /* Divergente (polaridade): magenta ↔ neutro ↔ ciano. */
+  --m360-viz-div-neg: #ac4e87;
+  --m360-viz-div-mid: #4a5f78;
+  --m360-viz-div-pos: #37acd9;
+  /* Anatomia: grade, eixos e espaçadores. */
+  --m360-viz-grid: rgb(144 168 194 / 16%);
+  --m360-viz-axis: #90a8c2;
+  --m360-viz-gap: 2px;
+  --m360-viz-line: 2px;
+  --m360-viz-radius: 4px;
+
+  --m360-font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --m360-weight-title: 850;
+  --m360-weight-body: 450;
+  --m360-shadow: 0 20px 65px rgb(0 0 0 / 30%);
+  --m360-glow-data: 0 0 32px rgb(66 200 245 / 16%);
+  --m360-glow-editorial: 0 0 28px rgb(239 189 92 / 13%);
+  --m360-gradient: linear-gradient(140deg, var(--m360-bg) 5%, var(--m360-surface) 68%, var(--m360-bg) 100%);
+  --m360-gradient-editorial: linear-gradient(110deg, var(--m360-editorial-light), var(--m360-editorial) 65%, var(--m360-editorial-deep));
+
+}

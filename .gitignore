@@ -9,6 +9,13 @@ node_modules/
 out/
 .test-build/
 *.tsbuildinfo
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+backend/.uv-cache/
 .npm-cache/
 .npm-logs/
 .cache/

@@ -1,0 +1,21 @@
+services:
+  backend:
+    build: ./api
+    environment:
+      MANDATO360_API_KEY: ${MANDATO360_API_KEY:?Configure MANDATO360_API_KEY}
+      HF_BUCKET_URL: ${HF_BUCKET_URL:?Configure HF_BUCKET_URL}
+      HF_TOKEN: ${HF_TOKEN:-}
+      HF_VISUALIZACAO_PREFIX: ${HF_VISUALIZACAO_PREFIX:-dep_estaduais}
+      HF_GEOGRAPHY_PREFIX: ${HF_GEOGRAPHY_PREFIX:-IBGE/malha_mapas}
+      HF_GEOGRAPHY_REFERENCE_PREFIX: ${HF_GEOGRAPHY_REFERENCE_PREFIX:-IBGE/MG/dadosterritorio}
+    restart: unless-stopped
+
+  landing:
+    build: .
+    environment:
+      MANDATO360_API_URL: http://backend:8000
+      MANDATO360_API_KEY: ${MANDATO360_API_KEY:?Configure MANDATO360_API_KEY}
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped

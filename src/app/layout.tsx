@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { content } from "@/lib/content";
 
+import "../../design_system_mandato360/tokens.css";
 import "@/styles/fonts.css";
 import "./globals.css";
 

@@ -5,17 +5,28 @@ import type { Option } from "@/lib/dashboard-api";
 import type { Filter } from "./dashboard-state";
 import styles from "./dashboard.module.css";
 
-export function Panel({ title, action, children, id }: {
-  title: string; action?: ReactNode; children: ReactNode; id?: string;
+export function Panel({ title, action, children, id, subordinate = false }: {
+  title: string; action?: ReactNode; children: ReactNode; id?: string; subordinate?: boolean;
 }) {
   return (
     <section className={styles.panel} id={id}>
       <div className={styles.panelHeading}>
-        <h2>{title}</h2>
+        {subordinate ? <h3>{title}</h3> : <h2>{title}</h2>}
         {action}
       </div>
       {children}
     </section>
+  );
+}
+
+export function SectionHeading({ title, subtitle, id, compact = false }: {
+  title: string; subtitle: string; id?: string; compact?: boolean;
+}) {
+  return (
+    <header id={id} className={compact ? styles.subheading : styles.sectionHeading}>
+      {compact ? <h3>{title}</h3> : <h2>{title}</h2>}
+      <p>{subtitle}</p>
+    </header>
   );
 }
 
@@ -52,9 +63,9 @@ export function Select({ name, label, options, selected }: {
   );
 }
 
-export function Filters({ base, children, label = "Aplicar filtros" }: { base: Filter; children: ReactNode; label?: string }) {
+export function Filters({ base, children, label = "Aplicar filtros", anchor }: { base: Filter; children: ReactNode; label?: string; anchor?: string }) {
   return (
-    <form action="/dashboard" className={styles.filters} aria-label={label}>
+    <form action={anchor ? `/dashboard#${anchor}` : "/dashboard"} className={styles.filters} aria-label={label}>
       {Object.entries(base).filter(([, item]) => item).map(([key, item]) => <input type="hidden" key={key} name={key} value={item} />)}
       {children}
       <button className={styles.button} type="submit">{label}</button>

@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 
 import type { Concentration } from "@/lib/dashboard-api";
 
+import { chartColors, resolveChartColor } from "./chart-theme";
 import styles from "./dashboard.module.css";
 
 export function ConcentrationChart({ rows }: { rows: Concentration["municipios"] }) {
@@ -25,8 +26,12 @@ export function ConcentrationChart({ rows }: { rows: Concentration["municipios"]
       const largest = rows.at(-1)?.rank ?? 1;
       const x = (rank: number) => left + (right - left) * Math.log(rank) / (Math.log(largest) || 1);
       const y = (amount: number) => bottom - (bottom - top) * Math.max(0, Math.min(1, amount));
-      context.font = "12px sans-serif";
-      context.fillStyle = "#a9bed0";
+      const theme = getComputedStyle(element);
+      const seriesColor = resolveChartColor(theme, chartColors.data);
+      const axisColor = resolveChartColor(theme, chartColors.axis);
+      const gridColor = resolveChartColor(theme, chartColors.grid);
+      context.font = `12px ${theme.fontFamily}`;
+      context.fillStyle = axisColor;
       context.textAlign = "right";
       context.textBaseline = "middle";
 
@@ -35,7 +40,7 @@ export function ConcentrationChart({ rows }: { rows: Concentration["municipios"]
         context.beginPath();
         context.moveTo(left, line);
         context.lineTo(right, line);
-        context.strokeStyle = "#283c4e";
+        context.strokeStyle = gridColor;
         context.stroke();
         context.fillText(`${fraction * 100}%`, left - 8, line);
       }
@@ -50,10 +55,10 @@ export function ConcentrationChart({ rows }: { rows: Concentration["municipios"]
       area.lineTo(x(largest), bottom);
       area.lineTo(left, bottom);
       area.closePath();
-      context.fillStyle = "#3ba69940";
+      context.fillStyle = resolveChartColor(theme, chartColors.area);
       context.fill(area);
-      context.strokeStyle = "#83ddcd";
-      context.lineWidth = 2;
+      context.strokeStyle = seriesColor;
+      context.lineWidth = Number.parseFloat(theme.getPropertyValue("--m360-viz-line"));
       context.stroke(line);
 
       context.textAlign = "center";
@@ -64,22 +69,27 @@ export function ConcentrationChart({ rows }: { rows: Concentration["municipios"]
         if (!row) continue;
         const position = x(rank);
         context.beginPath();
-        context.arc(position, y(row.fracao_acumulada), 3, 0, 2 * Math.PI);
-        context.fillStyle = "#83ddcd";
+        context.arc(position, y(row.fracao_acumulada), 4, 0, 2 * Math.PI);
+        context.fillStyle = seriesColor;
         context.fill();
         if (position - previous < 28) continue;
-        context.fillStyle = "#a9bed0";
+        context.fillStyle = axisColor;
         context.fillText(String(rank), position, bottom + 15);
         previous = position;
       }
-      context.fillStyle = "#a9bed0";
+      context.fillStyle = axisColor;
       context.fillText("Posição no ranking municipal", (left + right) / 2, height - 10);
     };
 
     draw();
+    let mounted = true;
+    void document.fonts.ready.then(() => { if (mounted) draw(); });
     const observer = new ResizeObserver(draw);
     observer.observe(element);
-    return () => observer.disconnect();
+    return () => {
+      mounted = false;
+      observer.disconnect();
+    };
   }, [rows]);
 
   return <canvas ref={canvas} className={styles.curve} role="img" aria-label="Participação acumulada dos votos por posição no ranking municipal" />;

@@ -1,0 +1,60 @@
+/* Apresentação exclusiva da página de consulta. Não define layouts de postagem. */
+@font-face {
+  font-family: "Inter";
+  src: url("../public/fonts/InterVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--m360-bg); color: var(--m360-text); font-family: var(--m360-font); line-height: 1.65; }
+a { color: var(--m360-data); text-underline-offset: 4px; }
+a:hover { color: var(--m360-text); }
+:focus-visible { outline: 3px solid var(--m360-data); outline-offset: 5px; }
+img { display: block; max-width: 100%; height: auto; }
+.shell { max-width: 1280px; margin: auto; padding: 30px 40px 60px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-bottom: 24px; border-bottom: 1px solid var(--m360-border); }
+.top > a { flex-shrink: 0; }
+nav { display: flex; flex-wrap: wrap; gap: 20px; }
+nav a { color: var(--m360-muted); font-size: 14px; text-decoration: none; }
+.version { color: var(--m360-editorial); font-size: 13px; }
+.intro { padding: 70px 0 60px; }
+.eyebrow { color: var(--m360-editorial); text-transform: uppercase; letter-spacing: .12em; font-size: 12px; font-weight: 750; }
+h1 { font-size: clamp(32px, 5vw, 64px); line-height: 1.13; letter-spacing: -.04em; font-weight: var(--m360-weight-title); margin: 22px 0; }
+h1 span { color: var(--m360-editorial); }
+h1 em { color: var(--m360-data); font-style: normal; }
+.lead { font-size: 21px; }
+.muted, article p { color: var(--m360-muted); }
+.muted { max-width: 900px; }
+section:not(.intro) { padding: 42px 0; border-top: 1px solid var(--m360-border); }
+h2 { font-size: clamp(26px, 3vw, 38px); line-height: 1.2; letter-spacing: -.025em; margin: 12px 0 30px; }
+h3 { font-size: 17px; margin: 16px 0 6px; }
+.palette { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; }
+.palette article { min-width: 0; }
+.palette p { margin-top: 8px; font-size: 14px; }
+code { color: var(--m360-muted); }
+.swatch { height: 110px; border: 1px solid var(--m360-border); border-radius: 8px; }
+.bg-navy { background: var(--m360-bg); }
+.bg-white { background: var(--m360-text); }
+.bg-gold { background: var(--m360-editorial); }
+.bg-cyan { background: var(--m360-data); }
+.bg-surface { background: var(--m360-surface); }
+.bg-surface-2 { background: var(--m360-surface-2); }
+.bg-muted { background: var(--m360-muted); }
+.bg-subtle { background: var(--m360-text-subtle); }
+.support-colors { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 20px 0; }
+.support-colors p { display: flex; gap: 9px; align-items: center; font-size: 13px; color: var(--m360-muted); }
+.support-colors i { width: 20px; height: 20px; border: 1px solid var(--m360-border); border-radius: 50%; flex-shrink: 0; }
+.logos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+.logos article { min-width: 0; }
+.logo-sample { display: flex; align-items: center; justify-content: center; height: 230px; padding: 26px; border: 1px solid var(--m360-border); border-radius: 8px; }
+.logo-sample img { width: 100%; max-height: 100%; object-fit: contain; }
+.logo-sample.light { background: var(--m360-text); }
+.note { margin-top: 30px; padding: 18px 22px; border-left: 3px solid var(--m360-editorial); background: var(--m360-editorial-soft); color: var(--m360-muted); }
+.type-sample { font-size: clamp(24px, 3.4vw, 44px); line-height: 1.5; font-weight: var(--m360-weight-body); }
+.type-sample strong { font-weight: var(--m360-weight-title); }
+.type-sample span { color: var(--m360-data); font-variant-numeric: tabular-nums; }
+footer { border-top: 1px solid var(--m360-border); padding-top: 28px; color: var(--m360-muted); font-size: 13px; }
+@media (max-width: 850px) { .top { flex-wrap: wrap; }.palette { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .shell { padding: 22px 20px 40px; }.intro { padding: 40px 0; }.logos { grid-template-columns: 1fr; }nav { gap: 14px; }.version { width: 100%; }.logo-sample { height: 190px; padding: 20px; }.support-colors { display: grid; gap: 0; } }

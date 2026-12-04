@@ -129,7 +129,7 @@ test.describe("Layout e carregamento", () => {
     await openHome(page);
     await page.getByRole("navigation", { name: "Navegação principal" }).getByRole("link", { name: "Dashboard" }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Raio X Eleitoral");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("RaioX Territorial");
     await expect(page.getByRole("status")).toHaveText("O catálogo de candidaturas está temporariamente indisponível.");
     await page.getByRole("link", { name: "DRE Campanha" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("DRE Campanha");

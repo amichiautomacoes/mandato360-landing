@@ -8,6 +8,6 @@ export default defineConfig([
   globalIgnores([
     ".next/**", "out/**", "next-env.d.ts", ".test-build/**",
     ".npm-cache/**", ".npm-logs/**", ".cache/**", ".qa/**",
-    ".agents/**", "docs/taste/**",
+    ".agents/**", "docs/taste/**", "backend/**", "api/**",
   ]),
 ]);

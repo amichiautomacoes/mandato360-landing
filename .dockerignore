@@ -6,6 +6,8 @@
 !next-env.d.ts
 !tsconfig.json
 !eslint.config.mjs
+!design_system_mandato360/
+!design_system_mandato360/tokens.css
 !src/
 !src/**
 !tests/

@@ -1,6 +1,6 @@
 # MANDATO 360
 
-Landing page em Next.js 16.4.6, React 19.3.1 e TypeScript, diretamente na raiz do repositório.
+Landing e dashboard em Next.js 16.4.6, React 19.3.1 e TypeScript. A API FastAPI que fornece os dados eleitorais fica em [`api/`](api/README.md).
 
 ## Desenvolvimento
 
@@ -13,7 +13,7 @@ npm.cmd run dev
 
 Abra <http://localhost:3000>. No PowerShell, use `npm.cmd` se a execução de scripts `.ps1` estiver restrita.
 
-Para habilitar os dados do dashboard localmente, copie `.env.example` para `.env.local` e configure `MANDATO360_API_URL` e `MANDATO360_API_KEY`. Use a mesma chave do serviço Python. As duas variáveis são lidas pelo servidor Next.js em tempo de execução.
+Para rodar o frontend diretamente com npm, inicie também a [API local](api/README.md#rodar-localmente). No `.env.local` da landing, configure `MANDATO360_API_URL=http://127.0.0.1:8000` e use a mesma `MANDATO360_API_KEY` da API. As duas variáveis são lidas pelo servidor Next.js em tempo de execução.
 
 ## Verificação e versão de produção
 
@@ -42,9 +42,9 @@ o relatório de evidências estão no documento de validação.
 
 ## Repositório e GitHub
 
-A verificação automática está em [`.github/workflows/validate.yml`](.github/workflows/validate.yml). Quando uma alteração for enviada ao GitHub, ou um pull request for aberto, ela instala as dependências pelo lockfile, verifica lint e tipos, executa os testes unitários, compila a aplicação e executa os testes de navegador. Também pode ser iniciada manualmente em **Actions**. Esse fluxo verifica o projeto; a publicação continua no EasyPanel.
+A verificação automática está em [`.github/workflows/validate.yml`](.github/workflows/validate.yml). Ela confere a configuração do Compose, verifica lint e tipos, compila a aplicação e executa os testes de navegador e das duas aplicações. Também pode ser iniciada manualmente em **Actions**. A publicação continua no EasyPanel.
 
-O fluxo usa Node.js conforme `.nvmrc` e Google Chrome para os vídeos MP4, seguindo a [documentação de navegadores do Playwright](https://playwright.dev/docs/browsers). Os relatórios de navegador ficam disponíveis nos resultados da execução por sete dias. A primeira execução no GitHub depende do envio da versão e ainda não ocorreu.
+O fluxo usa Node.js conforme `.nvmrc` e Google Chrome para os vídeos MP4, seguindo a [documentação de navegadores do Playwright](https://playwright.dev/docs/browsers). Os relatórios de navegador ficam disponíveis nos resultados da execução por sete dias.
 
 Inclua no repositório o código Next.js, `public/`, testes, configurações, `package-lock.json`, `.env.example`, documentação e as ferramentas em `.agents/skills/`. As regras em `.gitattributes` mantêm texto com finais de linha compatíveis com Linux e preservam os bytes das ferramentas importadas e mídias.
 
@@ -54,7 +54,20 @@ Nenhum segredo pessoal é necessário para essa verificação automática. Os te
 
 Auditoria de dependências em 18/11/2026: `npm audit --omit=dev` encontrou **zero vulnerabilidades nas dependências de produção**. A auditoria completa registrou 14 pacotes afetados na cadeia das ferramentas de desenvolvimento por um único [aviso do picomatch, sem versão corrigida informada](https://github.com/advisories/GHSA-fc5q-39xc-vjpf). Esse ponto fica registrado para manutenção; as versões do Next.js e das ferramentas foram mantidas.
 
-## Publicação no EasyPanel
+## Publicação conjunta no EasyPanel
+
+O [`compose.yaml`](compose.yaml) constrói duas imagens. O Next.js consulta `http://backend:8000` pela rede interna, e o domínio público aponta para a landing.
+
+1. Crie um serviço **Compose** ligado ao repositório `amichiautomacoes/mandato360-landing`. Selecione a branch da versão, **Build Path** `/` e **Docker Compose File** `compose.yaml`.
+2. Em **Environment**, habilite **Create .env file** e configure `MANDATO360_API_KEY` e `HF_BUCKET_URL`. Para um bucket privado, informe `HF_TOKEN`. Os demais valores e seus padrões estão em [`.env.example`](.env.example).
+3. Publique o serviço. Para validar a migração, aponte um domínio temporário ao contêiner **landing**, protocolo **HTTP**, porta **8501**. A API é acessada internamente pelo nome `backend`.
+4. Confira `GET /api/health` e abra `/dashboard` para validar a lista de candidatos antes de direcionar o domínio principal ao novo serviço.
+
+O Compose repassa a mesma chave de integração aos dois contêineres. As variáveis do Hugging Face são usadas pelo Python. O EasyPanel constrói as duas imagens e fornece o acesso externo à landing.
+
+[Documentação do serviço Compose no EasyPanel](https://easypanel.io/docs/services/compose)
+
+## Publicação da landing em um serviço App
 
 A imagem Docker será construída no EasyPanel. A preparação local usa apenas Node.js; não é necessário abrir Docker nesta máquina.
 
@@ -75,11 +88,13 @@ Referências: [build no EasyPanel](https://easypanel.io/docs/builders), [domíni
 
 ## Dashboard eleitoral
 
-O dashboard integrado em `/dashboard` inclui Raio X Eleitoral, DNA Eleitoral, Expansão 2030, Impacto Político e DRE Campanha. A candidatura e os filtros são preservados na URL. Os mapas usam as geometrias retornadas pela API.
+O dashboard integrado em `/dashboard` tem quatro módulos. RaioX Territorial inclui os mapas estadual e de bairros com eleições independentes e concentração dos votos. DNA do Eleitor reúne perfil, distribuição e expansão demográfica. DRE Campanha mostra a receita, a execução e o caminho dos recursos. Impacto político reúne força local e atuação parlamentar. A candidatura e os filtros são preservados na URL. Os mapas usam as geometrias retornadas pela API.
 
-O dashboard consome a API do [backend-mandato360](https://github.com/amichiautomacoes/backend-mandato360), executada separadamente na porta interna 8000. Consulte `/openapi.json` nesse serviço para conferir o contrato.
+O dashboard consome a API em [`api/`](api/README.md), importada do [backend-mandato360](https://github.com/amichiautomacoes/backend-mandato360). A API usa a porta interna 8000. Em execução local, `/openapi.json` fornece o contrato das rotas.
 
 ## Conteúdo e mídias
+
+A landing e o dashboard usam os [tokens da identidade visual 2.1](design_system_mandato360/tokens.css) e a fonte Inter servida pelo próprio site. As regras de cor para gráficos e mapas estão no [guia de identidade](design_system_mandato360/DESIGN.md#visualização-de-dados).
 
 Edite os textos e configurações em `src/data/content.json`. As imagens, os vídeos e as fontes ficam em `public/`; os caminhos do JSON são relativos a essa pasta. O conteúdo é importado durante a compilação: alterações exigem novo build e nova publicação.
 
@@ -96,6 +111,8 @@ Edite os textos e configurações em `src/data/content.json`. As imagens, os ví
 | `src/data/content.json` | Fonte única do conteúdo |
 | `public/` | 153 arquivos de mídia e licença da fonte |
 | `tests/` | Testes das interações |
+| `api/` | API FastAPI, cálculos eleitorais em Python, testes e Dockerfile |
+| `compose.yaml` | Publicação conjunta da landing e da API |
 | `scripts/prepare-standalone.mjs` | Inclusão de mídias e arquivos estáticos no pacote de produção |
 | `Dockerfile` | Imagem de produção para o EasyPanel |
 | `.agents/skills/` | Ferramentas de apoio ao desenvolvimento |

@@ -8,6 +8,7 @@ RUN npm ci --include=dev --no-audit --no-fund
 
 FROM dependencies AS build
 COPY next.config.ts next-env.d.ts tsconfig.json eslint.config.mjs ./
+COPY design_system_mandato360/tokens.css ./design_system_mandato360/
 COPY src/ ./src/
 COPY tests/ ./tests/
 COPY scripts/ ./scripts/

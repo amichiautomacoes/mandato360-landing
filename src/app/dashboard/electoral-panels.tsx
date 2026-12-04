@@ -1,222 +1,267 @@
 import Link from "next/link";
 
 import {
-  dashboardData, type Concentration, type Dna, type ElectoralUnit, type Expansion,
-  type GeoJSON, type LocalExpansion, type LocalTerritory, type Municipality, type Territory,
+  dashboardData, type Concentration, type ElectoralUnit, type GeoJSON, type LocalTerritory, type Municipality, type Territory,
 } from "@/lib/dashboard-api";
 
-import { dashboardHref, numberText, percent, titleText, value, type Filter, type Search } from "./dashboard-state";
 import { ConcentrationChart } from "./concentration-chart";
-import { Bars, Filters, Metrics, Notice, Panel, Select, Table } from "./dashboard-ui";
+import { chartColors } from "./chart-theme";
+import { MunicipalityFields } from "./dashboard-controls";
+import { Donut } from "./dashboard-graphics";
+import { cityCode, dashboardHref, numberText, omit, percent, value, type Filter, type Search } from "./dashboard-state";
+import { Bars, Filters, Metrics, Notice, Panel, SectionHeading, Select, Table } from "./dashboard-ui";
+import { DetailDialog } from "./detail-dialog";
+import { electionValue, elections, historyColors, knownVotes, municipalVotes, municipalities, opportunityClasses,
+  regionId, statewideVotes, totalVotes, voteMarks, type Election, type Level } from "./territory-data";
 import { TerritoryMap, VoteLegend } from "./territory-map";
 import styles from "./dashboard.module.css";
 
 export type PanelProps = { endpoint: string; filters: Filter; search: Search; city: string };
 
-const elections = [
-  { id: "2026", nome: "2026" }, { id: "2022", nome: "2022" }, { id: "2018", nome: "2018" },
-];
-const levels = [{ id: "municipio", nome: "Municípios" }, { id: "mesorregiao", nome: "Mesorregiões" }];
-const noCity = { id: "", nome: "Selecione um município" };
-const voteColors = ["#244157", "#215873", "#197b95", "#2eabb9", "#99e9d6"];
-const expansionColors: Record<string, string> = { AZUL: "#55a9ef", VERDE: "#4ccba7", AMARELO: "#e1b96e", CINZA: "#516173" };
+const levels = [{ id: "mesorregiao", nome: "Mesorregião" }, { id: "municipio", nome: "Município" }];
+const concentrationRanks = [1, 5, 15, 20];
 
-export async function municipalities() {
-  return await dashboardData<Municipality[]>("geografia/municipios") ?? [];
-}
-
-function ranked(units: ElectoralUnit[]) {
-  return units.filter((unit) => unit.votos != null).sort((a, b) => (b.votos ?? 0) - (a.votos ?? 0));
-}
-
-function voteMarks(units: ElectoralUnit[]) {
-  const max = units.reduce((largest, { votos }) => Math.max(largest, votos ?? 0), 0);
-  return Object.fromEntries(units.map(({ id, nome, votos }) => {
-    const intensity = Math.sqrt(Math.max(0, votos ?? 0) / (max || 1));
-    const color = votos == null ? "#1f3345" : voteColors[Math.min(4, Math.floor(intensity * 5))] ?? "#244157";
-    return [id, { color, name: nome, detail: votos == null ? "Sem dados" : `${numberText(votos)} votos` }];
-  }));
-}
-
-function expansionMarks(units: ElectoralUnit[]) {
-  return Object.fromEntries(units.map((unit) => [unit.id, {
-    color: expansionColors[unit.classe ?? "CINZA"] ?? "#516173",
-    name: unit.nome,
-    detail: `${unit.classe ? titleText(unit.classe) : "Sem classificação"} · ${numberText(unit.votos)} votos na base`,
-  }]));
-}
-
-function ConcentrationPanel({ data }: { data: Concentration | null }) {
-  const top = [1, 5, 15, 20].flatMap((rank) => {
-    const row = data?.municipios.find((item) => item.rank === rank);
-    return row ? [{ label: `Top ${rank}`, value: percent(row.fracao_acumulada * 100), note: `${numberText(row.votos_acumulados)} votos` }] : [];
-  });
-
-  return (
-    <Panel title="Concentração territorial dos votos">
-      {data && top.length ? <>
-        <Metrics items={top} />
-        <ConcentrationChart rows={data.municipios} />
-        <details className={styles.details}>
-          <summary>Ver os principais municípios</summary>
-          <Table title="Concentração por posição" headings={["Município", "Votos", "Participação", "Acumulado"]}
-            rows={data.municipios.slice(0, 20).map((row) => [row.municipio, numberText(row.votos), percent(row.fracao_votos * 100), percent(row.fracao_acumulada * 100)])} />
-        </details>
-      </> : <Notice>Concentração territorial indisponível para a candidatura.</Notice>}
-    </Panel>
-  );
-}
-
-export async function ElectoralPanel({ endpoint, filters, search, city }: PanelProps) {
-  const level = value(search, "nivel") === "mesorregiao" ? "mesorregiao" : "municipio";
-  const election = elections.find(({ id }) => id === value(search, "eleicao"))?.id ?? "2026";
-  const state = { ...filters, nivel: level, eleicao: election };
-  const query = new URLSearchParams({ nivel: level, eleicao: election });
-
-  const [data, geo, towns, concentration] = await Promise.all([
-    dashboardData<Territory>(`${endpoint}/territorio`, query),
-    dashboardData<GeoJSON>(`geografia/malhas/${level === "municipio" ? "municipios" : "mesorregioes"}`),
-    municipalities(), dashboardData<Concentration>(`${endpoint}/concentracao`),
-  ]);
-  const ranking = ranked(data?.unidades ?? []);
-  const withVotes = ranking.filter(({ votos }) => (votos ?? 0) > 0);
-  const first = withVotes[0];
-  const sum = ranking.reduce((total, { votos }) => total + (votos ?? 0), 0);
-  const activeCity = city || (level === "municipio" && first && /^\d{7}$/.test(first.id) ? first.id : "");
-
-  return <>
-    <Metrics items={[
-      { label: `Votos em ${election}`, value: numberText(data?.disponivel && ranking.length ? sum : null) },
-      { label: "Principal território", value: first?.nome ?? "—", ...(first ? { note: `${numberText(first.votos)} votos` } : {}) },
-      { label: level === "municipio" ? "Municípios com votos" : "Mesorregiões com votos", value: numberText(data?.disponivel ? withVotes.length : null) },
-      { label: "Participação do 1º território", value: percent(sum && first?.votos != null ? first.votos / sum * 100 : null) },
-    ]} />
-    <div className={styles.mapGrid}>
-      <Panel title="Mapa de força eleitoral" action={
-        <Filters base={{ ...filters, municipio: city }} label="Atualizar mapa">
-          <Select name="eleicao" label="Eleição" options={elections} selected={election} />
-          <Select name="nivel" label="Exibir por" options={levels} selected={level} />
-        </Filters>
-      }>
-        {data?.disponivel && geo?.features.length ? <>
-          <TerritoryMap key={`${level}-${election}-${endpoint}`} label={`Distribuição da votação por ${level === "municipio" ? "município" : "mesorregião"}`}
-            geo={geo} marks={voteMarks(data.unidades)} selected={activeCity} {...(level === "municipio" ? { filter: state } : {})} />
-          <VoteLegend />
-        </> : <Notice>Mapa indisponível para este recorte.</Notice>}
-      </Panel>
-      <Panel title="Onde estão os votos">
-        <Bars label="Territórios com mais votos" items={ranking.slice(0, 8).map((row) => ({
-          key: row.id, value: row.votos, formatted: numberText(row.votos),
-          label: level === "municipio"
-            ? <Link href={`${dashboardHref({ ...state, municipio: row.id })}#municipio`} prefetch={false}>{row.nome ?? row.id}</Link>
-            : row.nome ?? row.id,
-        }))} />
-      </Panel>
-    </div>
-    <Panel title="Votação dentro do município" id="municipio" action={towns.length > 0 && (
-      <Filters base={state} label="Abrir município">
-        <Select name="municipio" label="Município" options={[noCity, ...towns]} selected={activeCity} />
-      </Filters>
-    )}>
-      {activeCity ? <LocalVotes endpoint={endpoint} city={activeCity} election={election} />
-        : <Notice>Selecione um município para consultar a votação local.</Notice>}
-    </Panel>
-    <ConcentrationPanel data={concentration} />
-  </>;
-}
-
-async function LocalVotes({ endpoint, city, election }: { endpoint: string; city: string; election: string }) {
-  const local = await dashboardData<LocalTerritory>(`${endpoint}/territorio/${city}`, new URLSearchParams({ eleicao: election }));
-  if (!local?.disponivel) return <Notice>Votação intramunicipal indisponível para este recorte.</Notice>;
-  const rows = ranked(local.unidades);
-  const districtVotes = new Map<string, { name: string; votes: number }>();
-  for (const unit of local.unidades) {
-    for (const district of unit.bairros) {
-      if (district.votos == null) continue;
-      const previous = districtVotes.get(district.id);
-      districtVotes.set(district.id, { name: district.nome ?? district.id, votes: (previous?.votes ?? 0) + district.votos });
-    }
-  }
-  const districts = [...districtVotes].sort(([, a], [, b]) => b.votes - a.votes);
-  const bars = districts.length ? districts.map(([id, { name, votes }]) => ({ key: id, label: name, value: votes, formatted: numberText(votes) }))
-    : rows.map((row) => ({ key: row.id, label: row.nome ?? row.id, value: row.votos, formatted: numberText(row.votos) }));
-
-  return <div className={styles.mapGrid}>
-    {local.geojson.features.length ? <TerritoryMap label={`Votação em ${local.municipio.nome}`} geo={local.geojson}
-      marks={voteMarks(local.unidades)} outline={local.contorno} /> : <Notice>Malha municipal indisponível.</Notice>}
-    <div className={styles.inset}>
-      <h3>{local.municipio.nome}</h3>
-      <Bars label={districts.length ? "Votação por bairro" : "Votação nas principais divisões municipais"} items={bars.slice(0, 8)} />
-    </div>
+export function ElectionSelector({ election, filters, field, anchor, context }: {
+  election: Election; filters: Filter; field: string; anchor: string; context: string;
+}) {
+  return <div className={styles.segmentGroup}>
+    <span>Eleição exibida no mapa</span>
+    <nav aria-label={`Eleição exibida no mapa ${context}`} className={styles.segments}>
+      {elections.map(({ id, nome }) => <Link key={id} href={`${dashboardHref({ ...filters, [field]: id })}#${anchor}`}
+        prefetch={false} aria-current={election === id ? "true" : undefined}>{nome}</Link>)}
+    </nav>
   </div>;
 }
 
-export async function DnaPanel({ endpoint, filters, city }: PanelProps) {
-  const [data, towns] = await Promise.all([
-    dashboardData<Dna>(`${endpoint}/dna`, city ? new URLSearchParams({ municipio: city }) : undefined),
-    municipalities(),
-  ]);
+function ElectionLegend({ election }: { election: Election }) {
+  if (election === "2026") return <VoteLegend />;
+  const items = election === "projecao-2030"
+    ? Object.values(opportunityClasses)
+    : Object.entries(historyColors).map(([label, color]) => ({ label, color }));
+  return <div className={styles.classLegend} aria-label="Legenda do mapa">{items.map(({ label, color }) => <span key={label}><i style={{ backgroundColor: color }} />{label}</span>)}</div>;
+}
+
+function localRanking(territory: LocalTerritory | null) {
+  if (territory?.ranking_bairros?.length) return territory.ranking_bairros.flatMap(({ id, nome, votos }) => nome && votos != null ? [{ id, nome, votos }] : []);
+  const neighborhoods = new Map<string, { id: string; nome: string; votos: number }>();
+  for (const unit of territory?.unidades ?? []) {
+    for (const row of unit.bairros) {
+      if (row.votos == null || !row.nome) continue;
+      const key = row.id || row.nome;
+      const previous = neighborhoods.get(key);
+      neighborhoods.set(key, { id: key, nome: row.nome, votos: (previous?.votos ?? 0) + row.votos });
+    }
+  }
+  return [...neighborhoods.values()].sort((a, b) => b.votos - a.votos);
+}
+
+function regionalLeader(towns: Municipality[], units: ElectoralUnit[]) {
+  const byCity = new Map(towns.map(({ id, mesorregiao }) => [id, mesorregiao]));
+  const totals = new Map<string, number>();
+  for (const unit of units) {
+    const region = byCity.get(unit.id);
+    if (region && unit.votos != null && unit.votos > 0) totals.set(region, (totals.get(region) ?? 0) + unit.votos);
+  }
+  return [...totals].sort((a, b) => b[1] - a[1])[0];
+}
+
+function voteShare(votes: number | null | undefined, total: number | null) {
+  return percent(votes != null && total != null && total > 0 ? votes / total * 100 : null);
+}
+
+function ConcentrationPanel({ data }: { data: Concentration | null }) {
+  const rows = data?.municipios ?? [];
+  const first = rows[0];
+  const top15 = rows[Math.min(rows.length, 15) - 1];
+
   return <>
-    <Panel title="Eleitor ideal da candidatura" action={towns.length > 0 && (
-      <Filters base={filters} label="Filtrar perfil">
-        <Select name="municipio" label="Território" options={[{ id: "", nome: "Minas Gerais" }, ...towns]} selected={city} />
-      </Filters>
-    )}>
-      {data && (data.persona || data.eleitor_ideal.length) ? <>
-        {data.persona && <h3 className={styles.persona}>{data.persona}</h3>}
-        {data.resumo_perfil && <p className={styles.description}>{data.resumo_perfil}</p>}
-        <Metrics items={data.eleitor_ideal.map(({ dimensao, categoria, percentual }) => ({ label: titleText(dimensao), value: categoria, note: percent(percentual) }))} />
-      </> : <Notice>Perfil do eleitor indisponível para este recorte.</Notice>}
+    <SectionHeading title="Concentração territorial dos votos" subtitle="Quanto da votação total está concentrada nos municípios onde o candidato mais recebeu votos." />
+    <Panel title="Votos acumulados por município" subordinate>
+      {first && top15 ? <>
+        <div className={styles.metricGrid}>
+          {concentrationRanks.map((rank) => {
+            const last = rows[Math.min(rows.length, rank) - 1];
+            if (!last) return null;
+            const share = Math.max(0, Math.min(last.fracao_acumulada, 1));
+            const batch = concentrationRanks.filter((mark) => mark <= rank && mark <= last.rank);
+            if (last.rank < rank && !batch.includes(last.rank)) batch.push(last.rank);
+            const breakdown = batch.flatMap((end, i) => {
+              const row = rows[end - 1];
+              if (!row) return [];
+              const start = batch[i - 1] ?? 0;
+              const previous = rows[start - 1];
+              return [[start + 1 === end ? row.municipio : `Posições ${start + 1} a ${end}`,
+                numberText(row.votos_acumulados - (previous?.votos_acumulados ?? 0)),
+                percent((row.fracao_acumulada - (previous?.fracao_acumulada ?? 0)) * 100)]];
+            });
+            return <DetailDialog title={`Composição dos votos — Top ${rank}`} key={rank} trigger={<>
+              <span className={styles.badge}>Top {rank}</span>
+              <Donut label={`Top ${rank} concentra ${percent(share * 100)} dos votos`} center={percent(share * 100)} showLegend={false}
+                slices={[{ label: "Participação", color: chartColors.data, value: share }, { label: "Restante", color: chartColors.track, value: 1 - share }]} />
+              <strong>{numberText(last.votos_acumulados)} votos</strong>
+            </>}>
+              <Table title="Composição acumulada" headings={["Grupo", "Votos", "Participação"]} rows={breakdown} />
+              <p className={styles.description}>Total acumulado de {numberText(last.votos_acumulados)} votos em {numberText(last.rank)} municípios ({percent(share * 100)}).</p>
+            </DetailDialog>;
+          })}
+        </div>
+        <p className={styles.description}><strong>{first.municipio}</strong> lidera com {percent(first.fracao_acumulada * 100)} dos votos. Os {top15.rank} primeiros municípios concentram {percent(top15.fracao_acumulada * 100)}.</p>
+        {[5, 15, 20].map((rank) => <details key={rank} className={styles.details}>
+          <summary>Ver municípios do Top {rank}</summary>
+          <Table title={`Municípios do Top ${rank}`} headings={["Município", "Votos", "Participação", "Acumulado"]}
+            rows={rows.slice(0, rank).map((row) => [`${row.rank}. ${row.municipio}`, numberText(row.votos), percent(row.fracao_votos * 100), percent(row.fracao_acumulada * 100)])} />
+        </details>)}
+        <ConcentrationChart rows={rows} />
+      </> : <Notice>Concentração territorial indisponível para a candidatura.</Notice>}
     </Panel>
-    {data && <>
-      <Panel title="Distribuição do eleitorado">
-        {Object.values(data.distribuicao).some((rows) => rows.length) ? <div className={styles.gridTwo}>
-          {Object.entries(data.distribuicao).filter(([, rows]) => rows.length).map(([dimension, rows]) => <div key={dimension} className={styles.inset}>
-            <h3>{titleText(dimension)}</h3>
-            <Bars label={titleText(dimension)} items={rows.map(({ categoria, percentual }) => ({ key: categoria, label: categoria, value: percentual, formatted: percent(percentual) }))} />
-          </div>)}
-        </div> : <Notice>Distribuição demográfica indisponível.</Notice>}
-      </Panel>
-      <Panel title="Perfis da base eleitoral">
-        {data.clusters.length ? <div className={styles.gridTwo}>{data.clusters.map((cluster) => <article className={styles.inset} key={cluster.id}>
-          <p className={styles.kicker}>{cluster.classificacao}</p>
-          <h3>{cluster.persona}</h3>
-          <p className={styles.description}>{cluster.motivo}</p>
-          <p>{numberText(cluster.votos)} votos · {percent(cluster.percentual)}</p>
-          <Table title={cluster.persona} headings={["Dimensão", "Categoria", "Participação"]} rows={cluster.demografia.map((item) => [titleText(item.dimensao), item.categoria, percent(item.percentual)])} />
-        </article>)}</div> : <Notice>Perfis da base eleitoral indisponíveis.</Notice>}
-      </Panel>
-    </>}
   </>;
 }
 
-export async function ExpansionPanel({ endpoint, filters, search, city }: PanelProps) {
-  const profile = value(search, "perfil").slice(0, 120) || "ELEITOR IDEAL";
-  const query = new URLSearchParams({ perfil: profile });
-  const state = { ...filters, perfil: profile };
-  const [data, geo, local, towns] = await Promise.all([
-    dashboardData<Expansion>(`${endpoint}/dna/expansao`, query), dashboardData<GeoJSON>("geografia/malhas/municipios"),
-    city ? dashboardData<LocalExpansion>(`${endpoint}/dna/expansao/${city}`, query) : null, municipalities(),
+export async function ElectoralPanel({ endpoint, filters, search, city }: PanelProps) {
+  const level: Level = value(search, "nivel") === "municipio" ? "municipio" : "mesorregiao";
+  const election = electionValue(value(search, "eleicao"));
+  const localElection = electionValue(value(search, "eleicao_bairro"));
+  const metricYear = election === "projecao-2030" ? "2026" : election;
+  const localYear = localElection === "projecao-2030" ? "2026" : localElection;
+  const state = { ...filters, nivel: level, eleicao: election, eleicao_bairro: localElection, municipio: city, mesorregiao: value(search, "mesorregiao") };
+  const displayed = statewideVotes(endpoint, level, election);
+
+  const [data, municipal, geo, towns, concentration] = await Promise.all([
+    displayed,
+    level === "municipio" && metricYear === election ? displayed : statewideVotes(endpoint, "municipio", metricYear),
+    dashboardData<GeoJSON>(`geografia/malhas/${level === "municipio" ? "municipios" : "mesorregioes"}`),
+    municipalities(), dashboardData<Concentration>(`${endpoint}/concentracao`),
   ]);
+  const ranking = knownVotes(municipal?.unidades ?? []);
+  const positive = ranking.filter(({ votos }) => (votos ?? 0) > 0);
+  const leader = positive[0];
+  const total = totalVotes(ranking);
+  const leadingRegion = regionalLeader(towns, ranking);
+  const hasData = total != null;
+  const region = state.mesorregiao && towns.some((town) => town.mesorregiao === state.mesorregiao) ? state.mesorregiao : "";
+  const activeCity = city && (!towns.length || towns.some((town) => town.id === city && (!region || town.mesorregiao === region))) ? city
+    : "municipio" in search || region ? "" : cityCode(leader?.id ?? "");
+  const activeRegion = region || (city ? "" : towns.find((town) => town.id === activeCity)?.mesorregiao ?? "");
+  const detail = (data?.unidades ?? []).find(({ id }) => id === value(search, "detalhe_territorio"));
+  const levelsBase = omit(state, "nivel");
 
   return <>
-    <Panel title="Potencial demográfico por município" action={data?.perfis_disponiveis.length ? (
-      <Filters base={{ ...filters, municipio: city }} label="Atualizar perfil">
-        <Select name="perfil" label="Perfil eleitoral" selected={profile} options={data.perfis_disponiveis.map((id) => ({ id, nome: titleText(id) }))} />
-      </Filters>
-    ) : null}>
-      {data?.municipios.length && geo?.features.length ? <>
-        <TerritoryMap label="Potencial demográfico dos municípios de Minas Gerais" geo={geo} marks={expansionMarks(data.municipios)} filter={state} selected={city} />
-        <div className={styles.classLegend} aria-label="Classes no mapa">{Object.entries(expansionColors).map(([label, color]) => <span key={label}><i style={{ backgroundColor: color }} />{titleText(label)}</span>)}</div>
-      </> : <Notice>Mapa de expansão indisponível para este recorte.</Notice>}
-    </Panel>
-    <Panel title="Potencial dentro do município" id="municipio" action={towns.length > 0 && (
-      <Filters base={state} label="Abrir município">
-        <Select name="municipio" label="Município" selected={city} options={[noCity, ...towns]} />
-      </Filters>
-    )}>
-      {local?.disponivel && local.geojson.features.length ? <TerritoryMap label={`Potencial demográfico em ${local.municipio.nome}`} geo={local.geojson}
-        marks={expansionMarks(local.setores)} outline={local.contorno} /> : <Notice>{city ? "Potencial intramunicipal indisponível para este recorte." : "Selecione um município para consultar as oportunidades locais."}</Notice>}
-    </Panel>
+    <SectionHeading title="Mapa de Força Eleitoral" subtitle="Onde estão concentrados seus votos e a força da sua votação." id="mapa-eleitoral" />
+    {leadingRegion && <div className={styles.leader}>
+      <div><p className={styles.kicker}>Principal reduto eleitoral · {metricYear}</p><h3>{leadingRegion[0]}</h3></div>
+      <div><span className={styles.badge}>Maior base eleitoral</span><p><strong>{numberText(leadingRegion[1])}</strong> votos recebidos</p></div>
+    </div>}
+    <div className={styles.mapGrid}>
+      <Panel title="Votação em Minas Gerais" subordinate>
+        <div className={styles.mapFilters}>
+          <ElectionSelector election={election} filters={state} field="eleicao" anchor="mapa-eleitoral" context="estadual" />
+          <Filters base={levelsBase} label="Aplicar recorte" anchor="mapa-eleitoral">
+            <Select name="nivel" label="Filtro territorial" options={levels} selected={level} />
+          </Filters>
+        </div>
+        {data?.disponivel && geo?.features.length ? <>
+          <TerritoryMap key={`${level}-${election}-${endpoint}`} label={`Distribuição da votação por ${level === "municipio" ? "município" : "mesorregião"}`}
+            geo={geo} marks={voteMarks(data.unidades, election)} target={{ state, field: "detalhe_territorio" }} />
+          <ElectionLegend election={election} />
+          <details className={styles.details}><summary>Consultar territórios do mapa</summary>
+            <Table title="Territórios do mapa eleitoral" headings={["Território", "Votos", "Detalhe"]} rows={data.unidades.map((unit) =>
+              [unit.nome ?? "Área sem identificação", numberText(unit.votos), <Link prefetch={false} key={unit.id} href={dashboardHref({ ...state, detalhe_territorio: unit.id })}>Abrir detalhamento</Link>])} />
+          </details>
+        </> : <Notice>Mapa indisponível para este recorte.</Notice>}
+      </Panel>
+      <Panel title={`Indicadores de ${metricYear}`} subordinate>
+        <div className={styles.metricStack}><Metrics items={[
+          { label: "Município principal (Top 1)", value: leader?.nome ?? "—", ...(leader ? { note: `${numberText(leader.votos)} votos` } : {}) },
+          { label: "Dependência do reduto principal", value: voteShare(leader?.votos, total),
+            ...(total != null && total > 0 && (leader?.votos ?? 0) / total > 0.3 ? { note: "Alerta de concentração acima de 30%" } : {}) },
+          { label: "Penetração territorial", value: hasData ? `${numberText(positive.length)} de ${numberText(towns.length || municipal?.unidades.length)}` : "—", note: "Municípios com votos" },
+          { label: "Densidade média por município", value: numberText(total != null && positive.length ? total / positive.length : null), note: "Entre municípios com votos" },
+        ]} /></div>
+        {metricYear !== "2026" && hasData && ranking.length < (municipal?.unidades.length ?? 0) && <p className={styles.description}>O histórico está disponível para parte dos municípios neste recorte.</p>}
+      </Panel>
+    </div>
+
+    <SectionHeading title="Votação por Bairros dentro dos municípios" subtitle="Votos por bairro no município selecionado." id="mapa-bairros" />
+    <LocalVotePanels endpoint={endpoint} town={activeCity} election={localElection} state={{ ...state, municipio: activeCity, mesorregiao: activeRegion }}
+      towns={towns} statewide={localYear === metricYear ? municipal : undefined} />
+    <ConcentrationPanel data={concentration} />
+
+    {detail && <DetailDialog title={`Detalhamento territorial — ${detail.nome ?? "Território"}`} closeHref={dashboardHref(state)}>
+      <TerritoryDetails endpoint={endpoint} unit={detail} level={level} metricYear={metricYear} municipalities={ranking} towns={towns} />
+    </DetailDialog>}
   </>;
+}
+
+async function TerritoryDetails({ endpoint, unit, level, metricYear, municipalities: rows, towns }: {
+  endpoint: string; unit: ElectoralUnit; level: Level; metricYear: Election; municipalities: ElectoralUnit[]; towns: Municipality[];
+}) {
+  let items: { id: string; nome: string | null; votos: number | null }[];
+  if (level === "mesorregiao") {
+    const members = new Set(towns.filter(({ mesorregiao }) => regionId(mesorregiao) === unit.id).map(({ id }) => id));
+    items = rows.filter(({ id }) => members.has(id));
+  } else {
+    const response = cityCode(unit.id) ? await municipalVotes(endpoint, unit.id, metricYear) : null;
+    items = localRanking(response);
+  }
+  const total = totalVotes(items);
+  return <>
+    <p className={styles.description}>{metricYear} · {level === "mesorregiao" ? "Municípios da mesorregião" : "Bairros com registros de votação"}</p>
+    <Bars label="Votação por território" items={items.map((row) => ({
+      key: row.id, label: row.nome ?? "Área sem identificação", value: row.votos,
+      formatted: `${numberText(row.votos)} votos · ${voteShare(row.votos, total)}`,
+    }))} />
+  </>;
+}
+
+async function LocalVotePanels({ endpoint, town, election, state, towns, statewide: existingStatewide }: {
+  endpoint: string; town: string; election: Election; state: Filter; towns: Municipality[]; statewide: Territory | null | undefined;
+}) {
+  const view = town ? municipalVotes(endpoint, town, election) : null;
+  const [map, stats, statewide] = await Promise.all([
+    view,
+    town && election === "projecao-2030" ? municipalVotes(endpoint, town, "2026") : view,
+    existingStatewide !== undefined ? existingStatewide : town ? statewideVotes(endpoint, "municipio", election === "projecao-2030" ? "2026" : election) : null,
+  ]);
+  const rows = localRanking(stats);
+  const withVotes = rows.filter(({ votos }) => votos > 0);
+  const leader = withVotes[0];
+  const indicators = stats?.resumo_bairros;
+  const reportedVotes = indicators?.total_bairros ?? totalVotes(rows);
+  const cityTotal = indicators?.total_municipio ?? statewide?.unidades.find(({ id }) => id === town)?.votos ?? null;
+  const totals = totalVotes(statewide?.unidades ?? []);
+  const leadingTown = knownVotes(statewide?.unidades ?? []).find(({ votos }) => (votos ?? 0) > 0)?.id;
+  const localShare = indicators ? percent(indicators.fracao_votacao_candidato == null ? null : indicators.fracao_votacao_candidato * 100) : voteShare(cityTotal, totals);
+  const leaderShare = indicators ? percent(indicators.fracao_bairro_lider == null ? null : indicators.fracao_bairro_lider * 100) : voteShare(leader?.votos, reportedVotes);
+  const boroughCount = indicators?.bairros_com_votos ?? (rows.length ? withVotes.length : null);
+  const boroughLeader = indicators?.bairro_lider ?? leader?.nome;
+  const boroughLeaderVotes = indicators?.votos_bairro_lider ?? leader?.votos;
+  const year = election === "projecao-2030" ? "2026" : election;
+  const actualRegion = state.mesorregiao ?? "";
+  return <div className={styles.mapGrid}>
+    <Panel title={map?.municipio.nome ?? "Mapa de votação por bairros"} subordinate>
+      <ElectionSelector election={election} filters={state} field="eleicao_bairro" anchor="mapa-bairros" context="de bairros" />
+      {towns.length > 0 && <Filters base={omit(state, "municipio", "mesorregiao")} label="Aplicar município" anchor="mapa-bairros">
+        <MunicipalityFields key={`${town}-${actualRegion}`} towns={towns} selectedCity={town} selectedRegion={actualRegion} />
+      </Filters>}
+      {map?.disponivel && map.geojson.features.length ? <>
+        <TerritoryMap key={`${town}-${election}`} label={`Votação em ${map.municipio.nome}`} geo={map.geojson}
+          marks={voteMarks(map.unidades, election, true)} outline={map.contorno} />
+        <ElectionLegend election={election} />
+      </> : <Notice>{town ? "Mapa de votos por bairro indisponível para este município e eleição." : "Selecione uma mesorregião e um município."}</Notice>}
+      {rows.length > 0 && <details className={styles.details}><summary>Ver votação por bairro</summary>
+        <Table title="Votos por bairro" headings={["Bairro", "Votos", "Participação"]} rows={rows.map((row) =>
+          [row.nome, numberText(row.votos), voteShare(row.votos, reportedVotes)])} />
+      </details>}
+    </Panel>
+    <Panel title={`Indicadores do município · ${year}`} subordinate>
+      <div className={styles.metricStack}><Metrics items={[
+        { label: "Total de votos no município", value: numberText(cityTotal),
+          ...(town && localShare !== "—" ? { note: `${localShare} da votação${indicators ? " por bairros" : " estadual"}${town === leadingTown ? " · Município com mais votos" : ""}` } : {}) },
+        { label: "Bairro principal (Top 1)", value: boroughLeader ?? "—", ...(boroughLeaderVotes != null ? { note: `${numberText(boroughLeaderVotes)} votos` } : {}) },
+        { label: "Dependência do bairro principal", value: leaderShare },
+        { label: "Penetração por bairros", value: numberText(boroughCount), note: "Bairros com votos" },
+        { label: "Densidade média por bairro", value: numberText(boroughCount && reportedVotes != null ? reportedVotes / boroughCount : null) },
+      ]} /></div>
+    </Panel>
+  </div>;
 }

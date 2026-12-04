@@ -4,21 +4,24 @@ import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { useRouter } from "next/navigation";
 
 import type { GeoJSON, Geometry } from "@/lib/dashboard-api";
+import { Icon } from "@/components/ui/Icon";
 
+import { chartColors, resolveChartColor } from "./chart-theme";
 import { dashboardHref, type Filter } from "./dashboard-state";
 import styles from "./dashboard.module.css";
 
-type Mark = { color: string; detail: string; name?: string | null };
+export type MapMark = { color: string; detail: string | string[]; name?: string | null };
 type MapProps = {
   label: string;
   geo: GeoJSON;
-  marks: Record<string, Mark>;
-  filter?: Filter;
+  marks: Record<string, MapMark>;
+  target?: { state: Filter; field: string; anchor?: string };
   selected?: string;
   outline?: Geometry | null;
 };
 
 type Area = { id: string; name: string; path: Path2D };
+const initialViewport = { zoom: 1, x: 0, y: 0 };
 
 function polygons(geometry: Geometry): Extract<Geometry, { type: "MultiPolygon" }>["coordinates"] {
   if (geometry.type === "Polygon") return [geometry.coordinates];
@@ -69,9 +72,14 @@ function projection(geo: GeoJSON, width: number, height: number) {
   };
 }
 
-export function TerritoryMap({ label, geo, marks, filter, selected, outline }: MapProps) {
+export function TerritoryMap({ label, geo, marks, target, selected, outline }: MapProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const areas = useRef<Area[]>([]);
+  const redraw = useRef<() => void>(() => {});
+  const viewport = useRef(initialViewport);
+  const gesture = useRef<{ x: number; y: number; id: number } | null>(null);
+  const moved = useRef(false);
+  const [zoom, setZoom] = useState(1);
   const [pointed, setPointed] = useState<Area>();
   const router = useRouter();
 
@@ -80,47 +88,73 @@ export function TerritoryMap({ label, geo, marks, filter, selected, outline }: M
     const context = element?.getContext("2d");
     if (!element || !context) return;
 
-    function draw() {
+    function resize() {
       if (!element || !context) return;
       const { width, height } = element.getBoundingClientRect();
       const render = projection(geo, width, height);
       if (!render) return;
 
+      const theme = getComputedStyle(element);
+      const defaultFill = resolveChartColor(theme, chartColors.context);
+      const border = resolveChartColor(theme, chartColors.border);
+      const outlineColor = resolveChartColor(theme, chartColors.outline);
+      const fills = new Map(Object.values(marks).map(({ color }) => [color, resolveChartColor(theme, color)]));
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
       element.width = Math.round(width * ratio);
       element.height = Math.round(height * ratio);
-      context.scale(ratio, ratio);
       areas.current = geo.features.map(({ properties, geometry }) => ({
-        id: properties.id, name: properties.nome || marks[properties.id]?.name || "Área sem identificação", path: render(geometry),
+        id: properties.id, name: marks[properties.id]?.name || properties.nome || "Área sem identificação", path: render(geometry),
       }));
+      const boundary = outline ? render(outline) : null;
+      redraw.current = () => {
+        const view = viewport.current;
+        context.resetTransform();
+        context.clearRect(0, 0, element.width, element.height);
+        context.setTransform(view.zoom * ratio, 0, 0, view.zoom * ratio, view.x * ratio, view.y * ratio);
 
-      for (const area of areas.current) {
-        context.fillStyle = marks[area.id]?.color ?? "#1f3345";
-        context.fill(area.path, "evenodd");
-        context.lineWidth = 0.65;
-        context.strokeStyle = "#0c1925";
-        context.stroke(area.path);
-      }
+        for (const area of areas.current) {
+          const fill = marks[area.id]?.color;
+          context.fillStyle = (fill && fills.get(fill)) || defaultFill;
+          context.fill(area.path, "evenodd");
+          context.lineWidth = 0.8 / view.zoom;
+          context.strokeStyle = border;
+          context.stroke(area.path);
+        }
 
-      if (outline) {
-        context.lineWidth = 1.6;
-        context.strokeStyle = "#adcedd";
-        context.stroke(render(outline));
-      }
+        if (boundary) {
+          context.lineWidth = 2 / view.zoom;
+          context.strokeStyle = outlineColor;
+          context.stroke(boundary);
+        }
 
-      const active = areas.current.find(({ id }) => id === selected);
-      if (active) {
-        context.lineWidth = 2;
-        context.strokeStyle = "#f6faff";
-        context.stroke(active.path);
-      }
+        const active = areas.current.find(({ id }) => id === selected);
+        if (active) {
+          context.lineWidth = 2.8 / view.zoom;
+          context.strokeStyle = outlineColor;
+          context.stroke(active.path);
+        }
+      };
+      redraw.current();
     }
 
-    draw();
-    const observer = new ResizeObserver(draw);
+    resize();
+    const observer = new ResizeObserver(resize);
     observer.observe(element);
     return () => observer.disconnect();
   }, [geo, marks, outline, selected]);
+
+  function changeZoom(next: number) {
+    const bounds = canvas.current?.getBoundingClientRect();
+    if (!bounds) return;
+    const current = viewport.current;
+    const ratio = next / current.zoom;
+    viewport.current = next === 1 ? initialViewport : {
+      zoom: next, x: bounds.width / 2 * (1 - ratio) + current.x * ratio, y: bounds.height / 2 * (1 - ratio) + current.y * ratio,
+    };
+    setZoom(next);
+    setPointed(undefined);
+    redraw.current();
+  }
 
   function hit(event: PointerEvent<HTMLCanvasElement> | React.MouseEvent<HTMLCanvasElement>) {
     const element = event.currentTarget;
@@ -134,20 +168,54 @@ export function TerritoryMap({ label, geo, marks, filter, selected, outline }: M
 
   return (
     <figure className={styles.map}>
+      <div className={styles.mapControls} role="group" aria-label="Zoom do mapa">
+        <button type="button" aria-label="Ampliar mapa" disabled={zoom >= 8} onClick={() => changeZoom(Math.min(8, zoom * 1.5))}><Icon name="plus" size={18} /></button>
+        <button type="button" aria-label="Reduzir mapa" disabled={zoom === 1} onClick={() => changeZoom(Math.max(1, zoom / 1.5))}><Icon name="minus" size={18} /></button>
+        <button type="button" aria-label="Centralizar mapa" disabled={zoom === 1} onClick={() => changeZoom(1)}><Icon name="target" size={18} /></button>
+      </div>
       <canvas
         ref={canvas}
         role="img"
         aria-label={label}
-        data-interactive={Boolean(filter)}
-        onPointerMove={(event) => setPointed(hit(event))}
+        data-interactive={Boolean(target)}
+        data-zoomed={zoom > 1}
+        onPointerDown={(event) => {
+          moved.current = false;
+          if (viewport.current.zoom <= 1 || event.button !== 0) return;
+          gesture.current = { x: event.clientX, y: event.clientY, id: event.pointerId };
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerUp={() => { gesture.current = null; }}
+        onPointerCancel={() => { gesture.current = null; }}
+        onPointerMove={(event) => {
+          const drag = gesture.current;
+          if (!drag || drag.id !== event.pointerId) {
+            setPointed(hit(event));
+            return;
+          }
+          const dx = event.clientX - drag.x;
+          const dy = event.clientY - drag.y;
+          if (!moved.current && Math.hypot(dx, dy) < 4) return;
+          moved.current = true;
+          const view = viewport.current;
+          viewport.current = { ...view, x: view.x + dx, y: view.y + dy };
+          gesture.current = { x: event.clientX, y: event.clientY, id: event.pointerId };
+          setPointed(undefined);
+          redraw.current();
+        }}
         onPointerLeave={() => setPointed(undefined)}
         onClick={(event) => {
+          if (moved.current) return;
           const area = hit(event);
-          if (filter && area && /^\d{7}$/.test(area.id)) router.push(`${dashboardHref({ ...filter, municipio: area.id })}#municipio`);
-          else setPointed(area);
+          if (target && area) {
+            const href = dashboardHref({ ...target.state, [target.field]: area.id });
+            router.push(target.anchor ? `${href}#${target.anchor}` : href, { scroll: Boolean(target.anchor) });
+          } else setPointed(area);
         }}
       />
-      {pointed && <div className={styles.mapTooltip}><strong>{pointed.name}</strong><span>{marks[pointed.id]?.detail ?? "Sem dados"}</span></div>}
+      {pointed && <div className={styles.mapTooltip}><strong>{pointed.name}</strong>
+        {[marks[pointed.id]?.detail ?? "Sem dados"].flat().map((line, index) => <span key={index}>{line}</span>)}
+      </div>}
     </figure>
   );
 }
