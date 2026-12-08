@@ -40,6 +40,12 @@ O Playwright inicia o servidor de produção em loopback na porta 3173. Os teste
 usam Chrome headless e incluem emulação de toque; as instruções para Chromium e
 o relatório de evidências estão no documento de validação.
 
+Para validar especificamente a DRE Campanha após o build, execute `npm.cmd run test:dre`.
+Essa suíte usa uma API sintética local na porta 3184 e o frontend na porta 3183,
+sem credenciais reais ou acesso ao Hugging Face. Verifica os sete gráficos em
+1440, 1024, 768 e 390 pixels, tooltips, filtros, tabelas, teclado, valores ausentes,
+valores zerados e comprometimento acima de 100%.
+
 ## Repositório e GitHub
 
 A verificação automática está em [`.github/workflows/validate.yml`](.github/workflows/validate.yml). Ela confere a configuração do Compose, verifica lint e tipos, compila a aplicação e executa os testes de navegador e das duas aplicações. Também pode ser iniciada manualmente em **Actions**. A publicação continua no EasyPanel.
@@ -92,7 +98,12 @@ O dashboard integrado em `/dashboard` tem quatro módulos. RaioX Territorial inc
 
 O dashboard consome a API em [`api/`](api/README.md), importada do [backend-mandato360](https://github.com/amichiautomacoes/backend-mandato360). A API usa a porta interna 8000. Em execução local, `/openapi.json` fornece o contrato das rotas.
 
-No RaioX Territorial, os mapas usam MapLibre GL JS com react-map-gl, e as roscas, a curva acumulada e as barras de detalhamento usam Recharts. A camada visual mantém as geometrias fornecidas pela API, incluindo coordenadas, ilhas, recortes internos e contornos municipais, com simplificação desativada na fonte GeoJSON. Não há serviço externo de mapa-base. Em ambientes sem WebGL, os mapas usam a renderização Canvas existente. A curva mantém os segmentos lineares e o eixo horizontal logarítmico. Os demais módulos mantêm seus componentes visuais anteriores.
+No RaioX Territorial, os mapas usam MapLibre GL JS com react-map-gl, e as roscas, a curva acumulada e as barras de detalhamento usam Recharts. A camada visual mantém as geometrias fornecidas pela API, incluindo coordenadas, ilhas, recortes internos e contornos municipais, com simplificação desativada na fonte GeoJSON. Não há serviço externo de mapa-base. Em ambientes sem WebGL, os mapas usam a renderização Canvas existente. A curva mantém os segmentos lineares e o eixo horizontal logarítmico. DNA do Eleitor e Impacto político mantêm seus componentes visuais anteriores.
+
+A DRE Campanha usa Recharts nas duas roscas, no medidor semicircular e nas barras
+de etapas, doadores, execução e fontes. Os indicadores financeiros ficam visíveis
+sem expansão. A apresentação preserva os filtros, percentuais e valores da API,
+incluindo valores desconhecidos e comprometimento superior a 100%.
 
 ## Conteúdo e mídias
 

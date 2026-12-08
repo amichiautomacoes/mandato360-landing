@@ -55,12 +55,17 @@ jobs:
       - name: Testar no navegador
         run: npm run test:browser
 
+      - name: Testar DRE com dados sinteticos
+        run: npm run test:dre
+
       - name: Guardar os resultados do navegador
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: browser-validation
-          path: .qa/browser/
+          path: |
+            .qa/browser/
+            .qa/dre/
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 7

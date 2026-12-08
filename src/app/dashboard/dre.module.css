@@ -1,0 +1,47 @@
+.donutFigure { display: grid; align-content: center; justify-items: center; gap: 28px; margin: 0; padding-block: 12px; }
+.donutPlot { position: relative; width: min(100%, 260px); aspect-ratio: 1; }
+.donutCenter { position: absolute; inset: 22%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; pointer-events: none; }
+.donutCenter strong { max-width: 100%; font-size: 1.4rem; font-weight: 650; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.donutCenter span { color: var(--m360-muted); font-size: 0.75rem; }
+.donutCenter .longValue { font-size: 1rem; letter-spacing: -0.025em; white-space: nowrap; }
+.donutLegend { width: 100%; display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.donutLegend li { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--m360-border); font-size: 0.8125rem; }
+.donutLegend li:last-child { border-bottom: 0; padding-bottom: 0; }
+.donutLegend li > span { overflow-wrap: anywhere; color: var(--m360-muted); }
+.donutLegend li > div { display: grid; gap: 4px; text-align: right; font-variant-numeric: tabular-nums; }
+.donutLegend strong { font-weight: 600; }
+.donutLegend li > div > span { color: var(--m360-muted); font-size: 0.75rem; }
+.donutLegend i, .seriesLegend i, .barValues i, .tooltip i { flex: none; width: 8px; height: 8px; border-radius: 2px; }
+.gaugeFigure { width: min(100%, 300px); margin: 4px auto 0; }
+.gaugePlot { position: relative; width: 100%; height: 160px; }
+.gaugeValue { position: absolute; inset: auto 0 18px; display: grid; gap: 8px; justify-items: center; }
+.gaugeValue strong { font-size: 2.25rem; letter-spacing: -0.035em; font-weight: 650; font-variant-numeric: tabular-nums; }
+.gaugeValue span { font-size: 0.6875rem; color: var(--m360-muted); }
+.gaugeScale { display: flex; justify-content: space-between; padding-inline: 10px; font-size: 0.75rem; color: var(--m360-muted); font-variant-numeric: tabular-nums; }
+.barFigure { min-width: 0; display: grid; gap: 22px; margin: 0; }
+.seriesLegend { display: flex; flex-wrap: wrap; gap: 12px 24px; color: var(--m360-muted); font-size: 0.75rem; }
+.seriesLegend > span, .barValues > span { display: inline-flex; align-items: center; gap: 8px; }
+.barRows { display: grid; gap: 22px; list-style: none; margin: 0; padding: 0; }
+.barRows > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 16px; align-items: baseline; min-width: 0; }
+.barHeading { display: flex; gap: 12px; min-width: 0; font-size: 0.8125rem; line-height: 1.5; }
+.barHeading > span:last-child { overflow-wrap: anywhere; }
+.rank { width: 20px; flex: none; color: var(--m360-muted); font-variant-numeric: tabular-nums; }
+.barValues { display: flex; flex-wrap: wrap; justify-content: end; gap: 8px 18px; font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.barValues strong { font-weight: 550; }
+.barPlot { grid-column: 1 / -1; min-width: 0; }
+.tooltip { display: grid; gap: 12px; min-width: 180px; max-width: min(320px, 75vw); padding: 14px 16px; color: var(--m360-text); background: var(--m360-surface-2); border: 1px solid var(--m360-border); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / 24%); font-size: 0.75rem; }
+.tooltip > strong { line-height: 1.5; overflow-wrap: anywhere; }
+.tooltip > div { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; gap: 8px; align-items: center; color: var(--m360-muted); }
+.tooltip b { color: var(--m360-text); font-weight: 550; font-variant-numeric: tabular-nums; white-space: normal; }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+@media (max-width: 1100px) {
+  .barRows > li { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .barValues { justify-content: start; }
+}
+@media (max-width: 760px) {
+  .donutPlot { width: min(100%, 240px); }
+  .donutCenter strong { font-size: 1.25rem; }
+  .donutLegend li { gap: 8px; }
+  .barValues { gap: 8px 12px; }
+  .barRows { gap: 24px; }
+}

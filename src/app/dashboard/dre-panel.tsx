@@ -3,9 +3,9 @@ import type { ReactNode } from "react";
 import { dashboardData, type Decimal, type Dre } from "@/lib/dashboard-api";
 
 import { categoryColors, chartColors, sequentialColors } from "./chart-theme";
-import { Comparisons, Donut, Gauge, Stages } from "./dashboard-graphics";
+import { DreComparisons as Comparisons, DreDonut as Donut, DreGauge as Gauge, DreStages as Stages } from "./dre-charts";
 import { decimalText, money, numberText, omit, percent, titleText, value, type Filter } from "./dashboard-state";
-import { Bars, Filters, Metrics, Notice, Panel, SectionHeading, Select, Table } from "./dashboard-ui";
+import { Filters, Metrics, Notice, Panel, SectionHeading, Select, Table } from "./dashboard-ui";
 import type { PanelProps } from "./electoral-panels";
 import styles from "./dashboard.module.css";
 
@@ -20,15 +20,15 @@ function amount(value: Decimal | undefined) {
 }
 
 function FinancialCard({ title, children }: { title: string; children: ReactNode }) {
-  return <details className={styles.expandable}>
-    <summary><span className={styles.badge}>{title}</span></summary>
-    <div className={styles.expandableBody}>{children}</div>
-  </details>;
+  return <section className={styles.financialCard} aria-label={title}>
+    <h4>{title}</h4>
+    <div>{children}</div>
+  </section>;
 }
 
 function FinancialIndicator({ label, value, children }: { label: string; value: string; children?: ReactNode }) {
   return <div className={styles.financialIndicator}>
-    <h4>{label}</h4>
+    <h5>{label}</h5>
     <strong>{value}</strong>
     {children && <p className={styles.description}>{children}</p>}
   </div>;
@@ -68,7 +68,7 @@ function Balance({ balance }: { balance: Dre["balanco"] }) {
         {fundraising.every(({ value }) => value != null && value >= 0) ? <Donut label="Composição das receitas"
           center={money(fundraising.reduce((sum, row) => sum + (row.value ?? 0), 0))} caption="Receitas"
           slices={fundraising.map((row, index) => ({ ...row, value: row.value ?? 0, color: categoryColors[index] ?? chartColors.other,
-            formatted: `${row.formatted} · ${percent(balance.composicao_receita_pct?.[index ? "estimavel" : "financeira"])}` }))} />
+            formatted: row.formatted, percentage: percent(balance.composicao_receita_pct?.[index ? "estimavel" : "financeira"]) }))} />
           : <Notice>Composição das receitas indisponível.</Notice>}
         <p className={styles.description}>Bens e serviços doados integram a receita estimável e não representam entrada de caixa.</p>
       </Panel>
@@ -112,9 +112,10 @@ function DonorCharts({ donors }: { donors: Dre["doadores"] }) {
     {donors.vinculos_pendentes != null && <p className={styles.description}>{numberText(donors.vinculos_pendentes)} vínculos ainda pendentes de atribuição.</p>}
     <div className={styles.gridTwo}>
       <Panel title={donors.top10 ? "Top 10 Doadores" : "Doadores no recorte"} subordinate>
-        <Bars label="Valor atribuído por doador" items={donors.ranking.map((row, index) => ({
-          key: `${row.rank}-${index}`, label: row.nome, formatted: money(row.valor_atribuido), value: amount(row.valor_atribuido),
-        }))} />
+        <Comparisons label="Valor atribuído por doador" ranked series={[{ label: "Valor atribuído", color: chartColors.data }]}
+          rows={donors.ranking.map((row, index) => ({
+            id: `${row.rank}-${index}`, label: row.nome, formatted: [money(row.valor_atribuido)], values: [amount(row.valor_atribuido)],
+          }))} />
       </Panel>
       <div className={styles.stackedPanels}>
         <Panel title="Índice de Concentração da Receita" subordinate>

@@ -15,6 +15,7 @@
     "check": "npm run lint && npm run typecheck && npm run test:interactions",
     "test": "npm run test:interactions",
     "test:browser": "playwright test",
+    "test:dre": "playwright test --config tests/dre/playwright.config.mjs",
     "test:interactions": "tsc -p tests/tsconfig.json && node --test tests/interactions.test.mjs tests/territory-geometry.test.mjs"
   },
   "dependencies": {
