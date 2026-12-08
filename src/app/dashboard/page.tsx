@@ -50,7 +50,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const title = section.id === "raiox" && candidate ? `${section.label} ${candidate.ano_referencia}` : section.label;
 
   return (
-    <div className={styles.shell}>
+    <div className={styles.shell} data-module={section.id}>
       <aside className={styles.sidebar} aria-label="Controles do dashboard">
         <Link href="/" className={styles.brand} aria-label="Mandato 360, página inicial">
           <Image src={assetUrl(content.brand.logo.path)} alt="MANDATO 360" width={content.brand.logo.width} height={content.brand.logo.height} sizes="145px" />

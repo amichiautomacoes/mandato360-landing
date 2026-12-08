@@ -1,96 +1,59 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useId } from "react";
+import { Area, AreaChart, CartesianGrid, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import type { Concentration } from "@/lib/dashboard-api";
-
-import { chartColors, resolveChartColor } from "./chart-theme";
+import { chartColors } from "./chart-theme";
+import { numberText, percent } from "./dashboard-state";
 import styles from "./dashboard.module.css";
 
+type Row = Concentration["municipios"][number];
+
+function ConcentrationTooltip({ active, payload }: { active?: boolean | undefined; payload?: readonly { payload?: Row }[] | undefined }) {
+  const row = payload?.[0]?.payload;
+  if (!active || !row) return null;
+  return <div className={styles.chartTooltip}>
+    <strong>{row.rank}. {row.municipio}</strong>
+    <span>Votos no município <b>{numberText(row.votos)}</b></span>
+    <span>Votos acumulados <b>{numberText(row.votos_acumulados)}</b></span>
+    <span>Participação acumulada <b>{percent(row.fracao_acumulada * 100)}</b></span>
+  </div>;
+}
+
 export function ConcentrationChart({ rows }: { rows: Concentration["municipios"] }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const gradient = useId().replaceAll(":", "");
+  const largest = rows.at(-1)?.rank ?? 1;
+  const ranks = [...new Set([1, 5, 15, 20, largest])].filter((rank) => rank <= largest);
+  const description = useId();
 
-  useEffect(() => {
-    const element = canvas.current;
-    const context = element?.getContext("2d");
-    if (!element || !context || !rows.length) return;
-
-    const draw = () => {
-      const { width, height } = element.getBoundingClientRect();
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
-      element.width = Math.round(width * ratio);
-      element.height = Math.round(height * ratio);
-      context.scale(ratio, ratio);
-
-      const left = 48, right = width - 18, top = 22, bottom = height - 39;
-      const largest = rows.at(-1)?.rank ?? 1;
-      const x = (rank: number) => left + (right - left) * Math.log(rank) / (Math.log(largest) || 1);
-      const y = (amount: number) => bottom - (bottom - top) * Math.max(0, Math.min(1, amount));
-      const theme = getComputedStyle(element);
-      const seriesColor = resolveChartColor(theme, chartColors.data);
-      const axisColor = resolveChartColor(theme, chartColors.axis);
-      const gridColor = resolveChartColor(theme, chartColors.grid);
-      context.font = `12px ${theme.fontFamily}`;
-      context.fillStyle = axisColor;
-      context.textAlign = "right";
-      context.textBaseline = "middle";
-
-      for (const fraction of [0, 0.25, 0.5, 0.75, 1]) {
-        const line = y(fraction);
-        context.beginPath();
-        context.moveTo(left, line);
-        context.lineTo(right, line);
-        context.strokeStyle = gridColor;
-        context.stroke();
-        context.fillText(`${fraction * 100}%`, left - 8, line);
-      }
-
-      const line = new Path2D();
-      for (const [index, { rank, fracao_acumulada }] of rows.entries()) {
-        if (index === 0) line.moveTo(x(rank), y(fracao_acumulada));
-        else line.lineTo(x(rank), y(fracao_acumulada));
-      }
-
-      const area = new Path2D(line);
-      area.lineTo(x(largest), bottom);
-      area.lineTo(left, bottom);
-      area.closePath();
-      context.fillStyle = resolveChartColor(theme, chartColors.area);
-      context.fill(area);
-      context.strokeStyle = seriesColor;
-      context.lineWidth = Number.parseFloat(theme.getPropertyValue("--m360-viz-line"));
-      context.stroke(line);
-
-      context.textAlign = "center";
-      const ticks = [...new Set([1, 5, 15, 20, largest])].filter((rank) => rank <= largest);
-      let previous = -Infinity;
-      for (const rank of ticks) {
-        const row = rows.find((item) => item.rank === rank);
-        if (!row) continue;
-        const position = x(rank);
-        context.beginPath();
-        context.arc(position, y(row.fracao_acumulada), 4, 0, 2 * Math.PI);
-        context.fillStyle = seriesColor;
-        context.fill();
-        if (position - previous < 28) continue;
-        context.fillStyle = axisColor;
-        context.fillText(String(rank), position, bottom + 15);
-        previous = position;
-      }
-      context.fillStyle = axisColor;
-      context.fillText("Posição no ranking municipal", (left + right) / 2, height - 10);
-    };
-
-    draw();
-    let mounted = true;
-    void document.fonts.ready.then(() => { if (mounted) draw(); });
-    const observer = new ResizeObserver(draw);
-    observer.observe(element);
-    return () => {
-      mounted = false;
-      observer.disconnect();
-    };
-  }, [rows]);
-
-  return <canvas ref={canvas} className={styles.curve} role="img" aria-label="Participação acumulada dos votos por posição no ranking municipal" />;
+  return <figure className={styles.concentrationFigure} aria-label="Participação acumulada dos votos por posição no ranking municipal" aria-describedby={description}>
+    <div className={styles.curve}>
+      <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+        <AreaChart data={rows} margin={{ top: 20, right: 24, bottom: 8, left: 0 }} accessibilityLayer>
+          <defs><linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={chartColors.data} stopOpacity={0.25} />
+            <stop offset="100%" stopColor={chartColors.data} stopOpacity={0.015} />
+          </linearGradient></defs>
+          <CartesianGrid vertical={false} stroke={chartColors.grid} strokeDasharray="3 5" />
+          <XAxis type="number" dataKey="rank" scale="log" domain={[1, Math.max(2, largest)]} ticks={ranks}
+            axisLine={false} tickLine={false} tickMargin={12} minTickGap={20}
+            tick={{ fill: chartColors.axis, fontSize: 12 }} />
+          <YAxis type="number" domain={[0, 1]} ticks={[0, 0.25, 0.5, 0.75, 1]}
+            tickFormatter={(value: number) => `${value * 100}%`} width={48} axisLine={false} tickLine={false}
+            tick={{ fill: chartColors.axis, fontSize: 12 }} tickMargin={8} />
+          <Tooltip content={<ConcentrationTooltip />} cursor={{ stroke: chartColors.axis, strokeDasharray: "3 4" }} isAnimationActive={false} />
+          <Area type="linear" dataKey="fracao_acumulada" name="Participação acumulada" stroke={chartColors.data}
+            strokeWidth={2} fill={`url(#${gradient})`} isAnimationActive={false} dot={false}
+            activeDot={{ r: 5, fill: chartColors.data, stroke: "var(--m360-text)", strokeWidth: 2 }} />
+          {ranks.map((rank) => {
+            const row = rows.find((item) => item.rank === rank);
+            return row ? <ReferenceDot key={rank} x={rank} y={row.fracao_acumulada} r={4}
+              fill={chartColors.data} stroke="var(--m360-surface)" strokeWidth={2} /> : null;
+          })}
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+    <figcaption id={description} className={styles.curveCaption}>Posição no ranking municipal <span>Escala logarítmica · votos acumulados</span></figcaption>
+  </figure>;
 }

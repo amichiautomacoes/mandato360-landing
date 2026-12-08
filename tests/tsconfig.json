@@ -13,7 +13,8 @@
   "include": [
     "../src/lib/coverflow-session.ts",
     "../src/lib/hero-video-session.ts",
-    "../src/lib/lightbox-geometry.ts"
+    "../src/lib/lightbox-geometry.ts",
+    "../src/app/dashboard/territory-geometry.ts"
   ],
   "exclude": ["../node_modules", "../.next"]
 }

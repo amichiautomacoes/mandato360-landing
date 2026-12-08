@@ -5,15 +5,15 @@ import {
 } from "@/lib/dashboard-api";
 
 import { ConcentrationChart } from "./concentration-chart";
-import { chartColors } from "./chart-theme";
 import { MunicipalityFields } from "./dashboard-controls";
-import { Donut } from "./dashboard-graphics";
+import { ConcentrationRing, TerritoryBars } from "./raiox-charts";
+import { RaioxTerritoryMap } from "./raiox-territory-map";
 import { cityCode, dashboardHref, numberText, omit, percent, value, type Filter, type Search } from "./dashboard-state";
-import { Bars, Filters, Metrics, Notice, Panel, SectionHeading, Select, Table } from "./dashboard-ui";
+import { Filters, Metrics, Notice, Panel, SectionHeading, Select, Table } from "./dashboard-ui";
 import { DetailDialog } from "./detail-dialog";
 import { electionValue, elections, historyColors, knownVotes, municipalVotes, municipalities, opportunityClasses,
   regionId, statewideVotes, totalVotes, voteMarks, type Election, type Level } from "./territory-data";
-import { TerritoryMap, VoteLegend } from "./territory-map";
+import { VoteLegend } from "./territory-map";
 import styles from "./dashboard.module.css";
 
 export type PanelProps = { endpoint: string; filters: Filter; search: Search; city: string };
@@ -96,8 +96,7 @@ function ConcentrationPanel({ data }: { data: Concentration | null }) {
             });
             return <DetailDialog title={`Composição dos votos — Top ${rank}`} key={rank} trigger={<>
               <span className={styles.badge}>Top {rank}</span>
-              <Donut label={`Top ${rank} concentra ${percent(share * 100)} dos votos`} center={percent(share * 100)} showLegend={false}
-                slices={[{ label: "Participação", color: chartColors.data, value: share }, { label: "Restante", color: chartColors.track, value: 1 - share }]} />
+              <ConcentrationRing share={share} rank={rank} />
               <strong>{numberText(last.votos_acumulados)} votos</strong>
             </>}>
               <Table title="Composição acumulada" headings={["Grupo", "Votos", "Participação"]} rows={breakdown} />
@@ -160,8 +159,8 @@ export async function ElectoralPanel({ endpoint, filters, search, city }: PanelP
           </Filters>
         </div>
         {data?.disponivel && geo?.features.length ? <>
-          <TerritoryMap key={`${level}-${election}-${endpoint}`} label={`Distribuição da votação por ${level === "municipio" ? "município" : "mesorregião"}`}
-            geo={geo} marks={voteMarks(data.unidades, election)} target={{ state, field: "detalhe_territorio" }} />
+          <RaioxTerritoryMap key={`${level}-${election}-${endpoint}`} label={`Distribuição da votação por ${level === "municipio" ? "município" : "mesorregião"}`}
+            geo={geo} marks={voteMarks(data.unidades, election)} selected={detail?.id ?? ""} target={{ state, field: "detalhe_territorio" }} />
           <ElectionLegend election={election} />
           <details className={styles.details}><summary>Consultar territórios do mapa</summary>
             <Table title="Territórios do mapa eleitoral" headings={["Território", "Votos", "Detalhe"]} rows={data.unidades.map((unit) =>
@@ -206,7 +205,7 @@ async function TerritoryDetails({ endpoint, unit, level, metricYear, municipalit
   const total = totalVotes(items);
   return <>
     <p className={styles.description}>{metricYear} · {level === "mesorregiao" ? "Municípios da mesorregião" : "Bairros com registros de votação"}</p>
-    <Bars label="Votação por território" items={items.map((row) => ({
+    <TerritoryBars label="Votação por território" items={items.map((row) => ({
       key: row.id, label: row.nome ?? "Área sem identificação", value: row.votos,
       formatted: `${numberText(row.votos)} votos · ${voteShare(row.votos, total)}`,
     }))} />
@@ -244,7 +243,7 @@ async function LocalVotePanels({ endpoint, town, election, state, towns, statewi
         <MunicipalityFields key={`${town}-${actualRegion}`} towns={towns} selectedCity={town} selectedRegion={actualRegion} />
       </Filters>}
       {map?.disponivel && map.geojson.features.length ? <>
-        <TerritoryMap key={`${town}-${election}`} label={`Votação em ${map.municipio.nome}`} geo={map.geojson}
+        <RaioxTerritoryMap key={`${town}-${election}`} label={`Votação em ${map.municipio.nome}`} geo={map.geojson}
           marks={voteMarks(map.unidades, election, true)} outline={map.contorno} />
         <ElectionLegend election={election} />
       </> : <Notice>{town ? "Mapa de votos por bairro indisponível para este município e eleição." : "Selecione uma mesorregião e um município."}</Notice>}

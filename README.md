@@ -23,7 +23,7 @@ npm.cmd run build
 npm.cmd start
 ```
 
-`check` executa ESLint sem avisos, gera os tipos das rotas, verifica TypeScript estrito e recompila/executa os 21 testes de interações. Os testes unitários simulam APIs nativas; a avaliação visual e de interações em navegador é uma verificação separada.
+`check` executa ESLint sem avisos, gera os tipos das rotas, verifica TypeScript estrito e recompila/executa os 23 testes de interações e preservação das geometrias. Os testes unitários simulam APIs nativas; a avaliação visual e de interações em navegador é uma verificação separada.
 
 `build` gera `.next/standalone/` com o servidor e as dependências necessárias, e inclui imagens, fontes, vídeos, CSS e JavaScript no mesmo pacote. `start` executa esse servidor na porta 3000. As variáveis `PORT` e `HOSTNAME` permitem alterar o endereço de escuta. O container preserva a porta da implantação existente e usa `0.0.0.0:8501` por padrão.
 
@@ -91,6 +91,8 @@ Referências: [build no EasyPanel](https://easypanel.io/docs/builders), [domíni
 O dashboard integrado em `/dashboard` tem quatro módulos. RaioX Territorial inclui os mapas estadual e de bairros com eleições independentes e concentração dos votos. DNA do Eleitor reúne perfil, distribuição e expansão demográfica. DRE Campanha mostra a receita, a execução e o caminho dos recursos. Impacto político reúne força local e atuação parlamentar. A candidatura e os filtros são preservados na URL. Os mapas usam as geometrias retornadas pela API.
 
 O dashboard consome a API em [`api/`](api/README.md), importada do [backend-mandato360](https://github.com/amichiautomacoes/backend-mandato360). A API usa a porta interna 8000. Em execução local, `/openapi.json` fornece o contrato das rotas.
+
+No RaioX Territorial, os mapas usam MapLibre GL JS com react-map-gl, e as roscas, a curva acumulada e as barras de detalhamento usam Recharts. A camada visual mantém as geometrias fornecidas pela API, incluindo coordenadas, ilhas, recortes internos e contornos municipais, com simplificação desativada na fonte GeoJSON. Não há serviço externo de mapa-base. Em ambientes sem WebGL, os mapas usam a renderização Canvas existente. A curva mantém os segmentos lineares e o eixo horizontal logarítmico. Os demais módulos mantêm seus componentes visuais anteriores.
 
 ## Conteúdo e mídias
 

@@ -11,7 +11,7 @@ import { dashboardHref, type Filter } from "./dashboard-state";
 import styles from "./dashboard.module.css";
 
 export type MapMark = { color: string; detail: string | string[]; name?: string | null };
-type MapProps = {
+export type TerritoryMapProps = {
   label: string;
   geo: GeoJSON;
   marks: Record<string, MapMark>;
@@ -72,7 +72,7 @@ function projection(geo: GeoJSON, width: number, height: number) {
   };
 }
 
-export function TerritoryMap({ label, geo, marks, target, selected, outline }: MapProps) {
+export function TerritoryMap({ label, geo, marks, target, selected, outline }: TerritoryMapProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const areas = useRef<Area[]>([]);
   const redraw = useRef<() => void>(() => {});
