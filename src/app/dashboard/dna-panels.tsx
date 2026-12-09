@@ -5,14 +5,15 @@ import {
 } from "@/lib/dashboard-api";
 
 import { MunicipalityFields } from "./dashboard-controls";
-import { Gauge } from "./dashboard-graphics";
+import { DnaGauge } from "./dna-charts";
 import { cityCode, demographicDimensions as dimensions, numberText, omit, percent, titleText, value, type Filter } from "./dashboard-state";
 import { Filters, Metrics, Notice, Panel, SectionHeading, Select, Table } from "./dashboard-ui";
 import { DnaDistribution } from "./dna-distribution";
 import type { PanelProps } from "./electoral-panels";
 import { municipalities, opportunityClasses, opportunityMark } from "./territory-data";
-import { TerritoryMap } from "./territory-map";
+import { RaioxTerritoryMap as TerritoryMap } from "./raiox-territory-map";
 import styles from "./dashboard.module.css";
+import dna from "./dna.module.css";
 
 const general = "ELEITOR IDEAL";
 
@@ -44,17 +45,17 @@ export async function DnaPanel({ endpoint, filters, search, city }: PanelProps) 
   const detail = data?.resumo_perfil?.trim();
   const attributes = data?.persona?.split(/[,;|]/).map((item) => item.trim()).filter(Boolean) ?? [];
 
-  return <>
+  return <div className={dna.surface}>
     <SectionHeading title="Identidade da Base Eleitoral" subtitle="Quem é o eleitor-chave e quais atributos definem seu perfil." />
     <Panel title="Eleitor ideal do candidato" subordinate>
       {data && (data.eleitor_ideal.length || attributes.length) ? <>
         {attributes.length > 0 && <ul className={styles.attributeList}>{attributes.map((item) => <li key={item}>{item}</li>)}</ul>}
         {detail && detail.replace(/\.$/, "").toLowerCase() !== data.persona?.trim().replace(/\.$/, "").toLowerCase() && <p className={styles.profileSummary}>{detail}</p>}
-        <div className={styles.metricGrid}>{data.eleitor_ideal.map(({ dimensao, categoria, percentual }) => (
-          <div className={styles.inset} key={dimensao}>
+        <div className={dna.idealGrid}>{data.eleitor_ideal.map(({ dimensao, categoria, percentual }) => (
+          <div className={dna.ideal} key={dimensao}>
             <p className={styles.description}>{dimensions[dimensao] ?? titleText(dimensao)}</p>
             <h4>{categoria}</h4>
-            <Gauge label={`Participação de ${categoria}`} value={percentual} />
+            <DnaGauge label={`Participação de ${categoria}`} value={percentual} />
           </div>
         ))}</div>
       </> : <Notice>Perfil geral indisponível para esta candidatura.</Notice>}
@@ -71,9 +72,8 @@ export async function DnaPanel({ endpoint, filters, search, city }: PanelProps) 
 
     <SectionHeading title="Base eleitoral do candidato" subtitle="Quais perfis sustentam a candidatura e qual seu peso na votação." />
     <Panel title="Perfis da base eleitoral" subordinate>
-      {data?.clusters.length ? <div className={styles.gridTwo}>{data.clusters.map((cluster) => <article className={styles.inset} key={cluster.id}>
-        <p className={styles.kicker}>{cluster.classificacao}</p>
-        <h4>{cluster.persona}</h4>
+      {data?.clusters.length ? <div className={dna.clusters}>{data.clusters.map((cluster) => <article className={dna.cluster} key={cluster.id}>
+        <div className={dna.clusterHeader}><h4>{cluster.persona}</h4><span>{cluster.classificacao}</span></div>
         <p className={styles.description}>{cluster.motivo}</p>
         <Metrics items={[{ label: "Votos", value: numberText(cluster.votos) }, { label: "Participação na base", value: percent(cluster.percentual) }]} />
         <Table title={cluster.persona} headings={["Dimensão", "Categoria", "Participação"]} rows={cluster.demografia.map((item) =>
@@ -84,13 +84,13 @@ export async function DnaPanel({ endpoint, filters, search, city }: PanelProps) 
     <Suspense fallback={<Notice>Carregando o potencial demográfico…</Notice>}>
       <ExpansionPanels endpoint={endpoint} state={state} towns={towns} profile={profile} localProfile={localProfile} town={expansionTown} region={expansionRegion} />
     </Suspense>
-  </>;
+  </div>;
 }
 
 function OpportunityClasses({ counts }: { counts: Record<string, number> }) {
-  return <div className={styles.metricStack}><Metrics items={Object.entries(opportunityClasses).map(([id, { label }]) => ({
-    label, value: numberText(counts[id]),
-  }))} /></div>;
+  return <dl className={dna.opportunities}>{Object.entries(opportunityClasses).map(([id, { label, color }]) => (
+    <div className={dna.opportunity} key={id}><dt><i style={{ background: color }} />{label}</dt><dd>{numberText(counts[id])}</dd></div>
+  ))}</dl>;
 }
 
 async function ExpansionPanels({ endpoint, state, towns, profile, localProfile, town, region }: {

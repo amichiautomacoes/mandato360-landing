@@ -385,6 +385,34 @@
 .distributionControls, .distributionChart { display: grid; gap: 12px; min-width: 0; }
 .distributionChart h4 { text-align: center; }
 
+/* DNA: scoped presentation; analytical data and the other modules stay independent. */
+.shell[data-module="dna"] { --dashboard-panel: var(--m360-surface); background: var(--m360-bg); }
+.shell[data-module="dna"] .sidebar { background: var(--m360-bg); backdrop-filter: none; }
+.shell[data-module="dna"] .navigation a { background: transparent; border-color: transparent; color: var(--m360-muted); }
+.shell[data-module="dna"] .navigation a:hover { background: var(--m360-surface); color: var(--m360-text); }
+.shell[data-module="dna"] .navigation a[aria-current] { background: var(--m360-data-soft); color: var(--m360-data); border-color: var(--m360-border); }
+.shell[data-module="dna"] .cover { background: none; border: 0; border-bottom: 1px solid var(--m360-border); border-radius: 0; box-shadow: none; padding: 0 0 26px; }
+.shell[data-module="dna"] .heading h1 { font-size: 2rem; letter-spacing: -0.035em; }
+.shell[data-module="dna"] .heading h1::before, .shell[data-module="dna"] .sectionHeading::before { display: none; }
+.shell[data-module="dna"] .sectionHeading { padding: 16px 0 0; background: none; border: 0; border-radius: 0; gap: 6px; }
+.shell[data-module="dna"] .sectionHeading h2 { font-size: 1.3rem; font-weight: 650; letter-spacing: -0.025em; }
+.shell[data-module="dna"] .sectionHeading p { font-size: 0.875rem; }
+.shell[data-module="dna"] .panel { box-shadow: none; padding: 24px; }
+.shell[data-module="dna"] .panelHeading h3 { font-size: 1rem; font-weight: 600; }
+.shell[data-module="dna"] .profileSummary { background: none; padding: 0; line-height: 1.7; max-width: 72ch; }
+.shell[data-module="dna"] .attributeList li { background: var(--m360-data-soft); font-size: 0.8125rem; font-weight: 550; }
+.shell[data-module="dna"] .metrics { background: none; }
+.shell[data-module="dna"] .metric { background: none; border: 0; border-radius: 0; padding: 16px 0; }
+.shell[data-module="dna"] .metric dd { font-variant-numeric: tabular-nums; font-size: 1.5rem; }
+.shell[data-module="dna"] .tableFrame { border: 0; border-radius: 0; }
+.shell[data-module="dna"] .table th, .shell[data-module="dna"] .table td { padding: 12px 8px; font-size: 0.8125rem; }
+.shell[data-module="dna"] .table td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) {
+  .shell[data-module="dna"] .panel { padding: 20px 16px; }
+  .shell[data-module="dna"] .heading h1 { font-size: 1.5rem; }
+  .shell[data-module="dna"] .filters .button { width: 100%; }
+}
+
 /* RaioX: the existing analytical views, with their own presentation layer. */
 .shell[data-module="raiox"] {
   --dashboard-panel: var(--m360-surface);
