@@ -107,6 +107,14 @@ incluindo valores desconhecidos e comprometimento superior a 100%.
 
 ## Conteúdo e mídias
 
+Impacto Político usa o mesmo motor MapLibre do RaioX nos dois mapas municipais,
+com alternativa Canvas quando WebGL não está disponível. A busca de municípios
+aceita nomes sem acentos e seleção pelo teclado. Os estilos são específicos do
+módulo em `src/app/dashboard/impact.module.css`. Após o build, execute
+`npm.cmd run test:impact` para verificar mapas, filtros, detalhes, busca e estados
+sem dados em 1440, 1024, 768 e 390 pixels. A suíte usa dados e polígonos sintéticos
+locais, sem acesso ao Hugging Face.
+
 A landing e o dashboard usam os [tokens da identidade visual 2.1](design_system_mandato360/tokens.css) e a fonte Inter servida pelo próprio site. As regras de cor para gráficos e mapas estão no [guia de identidade](design_system_mandato360/DESIGN.md#visualização-de-dados).
 
 Edite os textos e configurações em `src/data/content.json`. As imagens, os vídeos e as fontes ficam em `public/`; os caminhos do JSON são relativos a essa pasta. O conteúdo é importado durante a compilação: alterações exigem novo build e nova publicação.

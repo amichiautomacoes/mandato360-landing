@@ -4,12 +4,14 @@ import { dashboardData, type GeoJSON, type Impact, type ImpactClass, type LocalI
 
 import { categoryColors, chartColors } from "./chart-theme";
 import { cityCode, dashboardHref, decimalText, money, numberText, percent, value, type Filter } from "./dashboard-state";
-import { Filters, Metrics, Notice, Panel, SectionHeading, Select, Table } from "./dashboard-ui";
+import { Filters, Metrics, Notice, Panel, SectionHeading, Table } from "./dashboard-ui";
 import { DetailDialog } from "./detail-dialog";
 import type { PanelProps } from "./electoral-panels";
 import { municipalities } from "./territory-data";
-import { TerritoryMap } from "./territory-map";
+import { RaioxTerritoryMap as TerritoryMap } from "./raiox-territory-map";
+import { ImpactCitySearch } from "./impact-city-search";
 import styles from "./dashboard.module.css";
+import impactStyles from "./impact.module.css";
 
 const strengthClasses: Record<string, { label: string; color: string; description: string }> = {
   "Máquina eficiente": { label: "Alianças de alto retorno", color: chartColors.positive, description: "Prefeitos ou vereadores aliados em municípios com participação eleitoral acima da referência." },
@@ -34,18 +36,18 @@ function categoryDetails(group: string, entries: typeof strengthClasses) {
 function ClassCards({ groups, catalog, active, state }: { groups: ImpactClass[]; catalog: typeof strengthClasses; active?: string; state?: Filter }) {
   if (!groups.length) return <Notice>Classes indisponíveis para esta candidatura.</Notice>;
 
-  return <ul className={styles.impactCards}>{groups.map((group) => {
+  return <ul className={impactStyles.classes}>{groups.map((group) => {
     const details = categoryDetails(group.classe, catalog);
     const contents = <>
-      <strong className={styles.impactLabel}><i style={{ backgroundColor: details.color }} />{details.label}</strong>
-      <span className={styles.impactCount}><b>{numberText(group.municipios)}</b> cidades · <b>{percent(group.fracao_dos_votos * 100)}</b> dos votos</span>
-      {group.municipio_lider && <span className={styles.description}>Cidade-chave · {group.municipio_lider} · {numberText(group.votos_no_lider)} votos</span>}
-      <span className={styles.description}>{details.description}</span>
+      <span className={impactStyles.classHeading}><strong><i style={{ backgroundColor: details.color }} />{details.label}</strong>{state && <span className={impactStyles.filterHint}>{active === group.classe ? "Remover filtro" : "Filtrar mapa"}</span>}</span>
+      <span className={impactStyles.classNumbers}><span><b>{numberText(group.municipios)}</b> cidades</span><span><b>{percent(group.fracao_dos_votos * 100)}</b> dos votos</span></span>
+      {group.municipio_lider && <span className={impactStyles.leader}>Cidade-chave <strong>{group.municipio_lider}</strong><span>{numberText(group.votos_no_lider)} votos</span></span>}
+      <span className={impactStyles.classDescription}>{details.description}</span>
     </>;
-    return <li key={group.classe} style={{ borderInlineStartColor: details.color }}>
-      {state ? <Link className={styles.impactCardContent} prefetch={false} aria-current={active === group.classe ? "true" : undefined}
+    return <li key={group.classe} data-active={active === group.classe || undefined}>
+      {state ? <Link className={impactStyles.classContent} prefetch={false} aria-current={active === group.classe ? "true" : undefined}
         href={`${dashboardHref({ ...state, classe: active === group.classe ? "" : group.classe })}#forca-local`}>{contents}</Link>
-        : <div className={styles.impactCardContent}>{contents}</div>}
+        : <div className={impactStyles.classContent}>{contents}</div>}
     </li>;
   })}</ul>;
 }
@@ -60,7 +62,6 @@ export async function ImpactPanel({ endpoint, city, filters, search }: PanelProp
   const amendmentsCity = cityCode(value(search, "emendas_cidade")) || (value(search, "mapa") === "emendas" ? city : "");
   const openCity = strengthCity || amendmentsCity;
   const mode = strengthCity ? "forca" : "emendas";
-  const townOptions = [{ id: "", nome: "Selecione um município" }, ...towns];
   const strengthMarks = Object.fromEntries((data?.forca_local ?? []).map((row) => {
     const details = categoryDetails(row.classe, strengthClasses);
     return [row.codigo_ibge, {
@@ -77,12 +78,12 @@ export async function ImpactPanel({ endpoint, city, filters, search }: PanelProp
   }));
   const summary = data?.resumo_emendas;
 
-  return <>
+  return <div className={impactStyles.root}>
     <SectionHeading title="Força da política local" subtitle="Veja a relação entre alianças municipais e a votação da candidatura." id="forca-local" />
-    <div className={styles.mapGrid}>
+    <div className={impactStyles.mapGrid}>
       <Panel title="Capital político e participação eleitoral" subordinate action={towns.length > 0 && (
         <Filters base={state} label="Consultar força local">
-          <Select name="forca_cidade" label="Município da força local" options={townOptions} selected={strengthCity} />
+          <ImpactCitySearch key={strengthCity} name="forca_cidade" label="Município da força local" options={towns} selected={strengthCity} />
         </Filters>
       )}>
         {geo?.features.length && data?.forca_local.length ? <TerritoryMap label="Mapa da força política local" geo={geo} marks={strengthMarks}
@@ -95,10 +96,10 @@ export async function ImpactPanel({ endpoint, city, filters, search }: PanelProp
     </div>
 
     <SectionHeading title="Mapa da atuação parlamentar de acordo com os votos" subtitle="Índice de retorno parlamentar por município, em reais de emendas por voto." id="atuacao-parlamentar" />
-    <div className={styles.mapGrid}>
+    <div className={impactStyles.mapGrid}>
       <Panel title="Emendas e votação por município" subordinate action={towns.length > 0 && (
         <Filters base={state} label="Consultar emendas">
-          <Select name="emendas_cidade" label="Município das emendas" options={townOptions} selected={amendmentsCity} />
+          <ImpactCitySearch key={amendmentsCity} name="emendas_cidade" label="Município das emendas" options={towns} selected={amendmentsCity} />
         </Filters>
       )}>
         <Metrics items={[
@@ -115,7 +116,7 @@ export async function ImpactPanel({ endpoint, city, filters, search }: PanelProp
       </Panel>
     </div>
     {openCity && <ImpactDetails endpoint={endpoint} code={openCity} mode={mode} state={state} geo={geo} summary={data} />}
-  </>;
+  </div>;
 }
 
 async function ImpactDetails({ endpoint, code, mode, state, geo, summary }: {
