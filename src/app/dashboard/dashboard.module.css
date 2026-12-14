@@ -31,7 +31,7 @@
 
 .brand { display: inline-flex; align-self: flex-start; border-radius: 4px; }
 .brand img { width: 145px; height: auto; }
-.candidatePicker { padding-block: 16px 0; border-top: 1px solid var(--dashboard-line); }
+.candidatePicker { display: grid; gap: 12px; padding-block: 16px 0; border-top: 1px solid var(--dashboard-line); }
 .candidatePicker .field { width: 100%; }
 .menuButton { display: none; }
 .sideControls { display: grid; align-content: start; gap: 18px; }

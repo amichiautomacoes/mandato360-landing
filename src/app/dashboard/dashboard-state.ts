@@ -9,6 +9,18 @@ export type SectionId = (typeof sections)[number]["id"];
 export type Search = Record<string, string | string[] | undefined>;
 export type Filter = Record<string, string>;
 
+export const deputyOffices = [
+  { id: "deputado_estadual", label: "Deputado estadual" },
+  { id: "deputado_federal", label: "Deputado federal" },
+] as const;
+
+export type DeputyOffice = (typeof deputyOffices)[number]["id"];
+
+export function selectedOffice(search: Search): DeputyOffice {
+  const office = deputyOffices.find(({ id }) => id === value(search, "cargo"));
+  return office?.id ?? (value(search, "candidato").startsWith("deputado_federal:") ? "deputado_federal" : "deputado_estadual");
+}
+
 export const demographicDimensions: Record<string, string> = {
   genero: "Gênero", idade: "Faixa etária", escolaridade: "Escolaridade", estado_civil: "Estado civil",
 };

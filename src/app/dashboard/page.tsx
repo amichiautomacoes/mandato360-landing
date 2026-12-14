@@ -11,7 +11,7 @@ import { candidateEndpoint, dashboardConfigured, dashboardData, type Candidate, 
 
 import { DrePanel } from "./dre-panel";
 import { ImpactPanel } from "./impact-panel";
-import { cityCode, dashboardHref, numberText, sections, value, type Search } from "./dashboard-state";
+import { cityCode, dashboardHref, numberText, sections, selectedOffice, value, type Search } from "./dashboard-state";
 import { CandidatePicker, DashboardControls } from "./dashboard-controls";
 import { Notice, Panel } from "./dashboard-ui";
 import { ElectoralPanel } from "./electoral-panels";
@@ -36,15 +36,17 @@ const moduleDescriptions = {
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<Search> }) {
   const search = await searchParams;
+  const office = selectedOffice(search);
+  const candidateId = value(search, "candidato");
   if (value(search, "modulo") === "expansao") {
-    redirect(`${dashboardHref({ modulo: "dna", candidato: value(search, "candidato"), perfil: value(search, "perfil"), exp_municipio: cityCode(value(search, "municipio")) })}#expansao`);
+    redirect(`${dashboardHref({ modulo: "dna", cargo: office, candidato: candidateId, perfil: value(search, "perfil"), exp_municipio: cityCode(value(search, "municipio")) })}#expansao`);
   }
   const section = sections.find(({ id }) => id === value(search, "modulo")) ?? sections[0];
   const configured = dashboardConfigured();
-  const candidates = configured ? await dashboardData<Candidate[]>("candidatos") : null;
-  const candidate = candidates?.find(({ id }) => id === value(search, "candidato")) ?? candidates?.[0];
+  const candidates = configured ? await dashboardData<Candidate[]>("candidatos", new URLSearchParams({ cargo: office })) : null;
+  const candidate = candidates?.find(({ id }) => id === candidateId) ?? candidates?.[0];
   const endpoint = candidate ? candidateEndpoint(candidate.id, candidate.ano_referencia) : "";
-  const filters = { modulo: section.id, candidato: candidate?.id ?? "" };
+  const filters = { modulo: section.id, cargo: office, candidato: candidate?.id ?? "" };
   const city = cityCode(value(search, "municipio"));
   const ActivePanel = panels[section.id];
   const title = section.id === "raiox" && candidate ? `${section.label} ${candidate.ano_referencia}` : section.label;
@@ -56,7 +58,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <Image src={assetUrl(content.brand.logo.path)} alt="MANDATO 360" width={content.brand.logo.width} height={content.brand.logo.height} sizes="145px" />
         </Link>
         <DashboardControls>
-          <CandidatePicker key={`${section.id}-${candidate?.id}`} module={section.id} candidates={candidates ?? []} selected={candidate?.id ?? ""} />
+          <CandidatePicker key={`${section.id}-${office}-${candidate?.id}`} module={section.id}
+            office={office} candidates={candidates ?? []} selected={candidate?.id ?? ""} />
           <nav className={styles.navigation} aria-label="Módulos do dashboard">
             {sections.map((item) => (
               <Link key={item.id} href={dashboardHref({ ...filters, modulo: item.id })} prefetch={false}
@@ -89,7 +92,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         ) : (
           <Panel title="Candidaturas">
             <Notice>{!configured ? "O catálogo de candidaturas está temporariamente indisponível." : candidates
-              ? "Nenhuma candidatura publicada para consulta." : "Não foi possível carregar o catálogo de candidaturas."}</Notice>
+              ? "Nenhuma candidatura publicada para este cargo." : "Não foi possível carregar o catálogo de candidaturas."}</Notice>
             {configured && !candidates && <a className={styles.button} href={dashboardHref(filters)}>Tentar novamente</a>}
           </Panel>
         )}

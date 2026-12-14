@@ -15,7 +15,8 @@ uv run --locked uvicorn eleitoral.api.main:app --reload
 | Variável | Uso |
 | --- | --- |
 | `HF_BUCKET_URL` | URL do bucket Hugging Face |
-| `HF_VISUALIZACAO_PREFIX` | Pasta das candidaturas, com padrão `dep_estadual` |
+| `HF_VISUALIZACAO_PREFIX` | Pasta das candidaturas a deputado estadual, com padrão `dep_estaduais` |
+| `HF_VISUALIZACAO_FEDERAL_PREFIX` | Pasta das candidaturas a deputado federal, com padrão `dep_federais` |
 | `HF_GEOGRAPHY_PREFIX` | Pasta das malhas de bairros e setores, com padrão `IBGE/malha_mapas` |
 | `HF_GEOGRAPHY_REFERENCE_PREFIX` | Pasta das referências intramunicipais IBGE e TSE, com padrão `IBGE/MG/dadosterritorio` |
 | `HF_TOKEN` | Credencial de leitura do bucket quando necessário |
@@ -31,7 +32,7 @@ Todas as rotas de dados têm o prefixo `/api/v1`. Nas rotas de candidatura, use 
 
 | Recurso | Rota |
 | --- | --- |
-| Catálogo com ano de referência | `GET /candidatos` |
+| Catálogo por cargo com ano de referência | `GET /candidatos?cargo=deputado_estadual` ou `GET /candidatos?cargo=deputado_federal` |
 | Perfil e foto | `GET /candidatos/{candidato_id}/{ano}` e `GET /candidatos/{candidato_id}/{ano}/foto` |
 | DRE Campanha | `GET /candidatos/{candidato_id}/{ano}/dre` |
 | Votação por município ou mesorregião | `GET /candidatos/{candidato_id}/{ano}/territorio` |
@@ -41,6 +42,8 @@ Todas as rotas de dados têm o prefixo `/api/v1`. Nas rotas de candidatura, use 
 | Potencial demográfico municipal e setorial | `GET /candidatos/{candidato_id}/{ano}/dna/expansao` e `GET /candidatos/{candidato_id}/{ano}/dna/expansao/{codigo_ibge}` |
 | Força política local e atuação parlamentar | `GET /candidatos/{candidato_id}/{ano}/impacto` e `GET /candidatos/{candidato_id}/{ano}/impacto/{codigo_ibge}` |
 | Seletores e malhas de Minas Gerais | `GET /geografia/municipios` e `GET /geografia/malhas/{nivel}` |
+
+O catálogo usa `deputado_estadual` por padrão. Envie o `id` que o catálogo devolve nos endpoints da candidatura. IDs federais começam com `deputado_federal:`, o que permite identificar a fonte dos dados quando uma mesma pasta de candidatura aparece nos dois cargos.
 
 O filtro `eleicao` aceita `2018`, `2022`, `2026` ou `projecao-2030`. No mapa estadual, `nivel` é `municipio` ou `mesorregiao`. As malhas estaduais usam `municipios` ou `mesorregioes` e podem ser reaproveitadas entre candidaturas. Use `properties.id` no GeoJSON para relacionar os polígonos aos registros de métricas.
 

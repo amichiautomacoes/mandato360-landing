@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Sequence
+from enum import StrEnum
 from functools import lru_cache
 from io import BytesIO
 from pathlib import Path, PurePosixPath
@@ -16,9 +17,18 @@ from .cache import cached_data
 
 SUPPORTED_SUFFIXES = {".csv", ".parquet", ".json", ".jsonl", ".xlsx", ".xls", ".jpg", ".jpeg", ".png"}
 DEFAULT_VISUALIZATION_YEAR = "2026"
-DEFAULT_VISUALIZACAO_PREFIX = "dep_estadual"
-DEFAULT_CANDIDATE_CARGO = "Deputado Estadual"
 SHARED_BUCKET_DIRS = {"ibge", "forca-local", "intermediate", "votacao"}
+
+
+class CargoDeputado(StrEnum):
+    ESTADUAL = "deputado_estadual"
+    FEDERAL = "deputado_federal"
+
+
+VISUALIZACAO_SOURCES = {
+    CargoDeputado.ESTADUAL: ("HF_VISUALIZACAO_PREFIX", "dep_estaduais", "Deputado Estadual"),
+    CargoDeputado.FEDERAL: ("HF_VISUALIZACAO_FEDERAL_PREFIX", "dep_federais", "Deputado Federal"),
+}
 
 
 def _is_year_folder(value: str) -> bool:
@@ -41,26 +51,27 @@ def load_env(path: str | Path = ".env") -> dict[str, str]:
     return values
 
 
-def _visualizacao_prefix(config: dict[str, str]) -> str:
-    prefix = config.get("HF_VISUALIZACAO_PREFIX", DEFAULT_VISUALIZACAO_PREFIX).strip().strip("/")
-    return prefix or DEFAULT_VISUALIZACAO_PREFIX
+def _visualizacao_prefix(config: dict[str, str], cargo: CargoDeputado) -> str:
+    variable, default_prefix, _ = VISUALIZACAO_SOURCES[cargo]
+    return config.get(variable, default_prefix).strip().strip("/") or default_prefix
 
 
-def hf_visualizacao_path(env: dict[str, str] | None = None) -> str:
+def hf_visualizacao_path(env: dict[str, str] | None = None, cargo: CargoDeputado = CargoDeputado.ESTADUAL) -> str:
     config = env or load_env()
     bucket_url = config.get("HF_BUCKET_URL", "").rstrip("/")
-    prefix = _visualizacao_prefix(config)
     if not bucket_url:
         raise RuntimeError("HF_BUCKET_URL nao foi configurado no .env.")
-    return f"{bucket_url}/{prefix}" if prefix else bucket_url
+    if _visualizacao_prefix(config, CargoDeputado.ESTADUAL) == _visualizacao_prefix(config, CargoDeputado.FEDERAL):
+        raise ValueError("Os cargos precisam de prefixos distintos no bucket.")
+    return f"{bucket_url}/{_visualizacao_prefix(config, cargo)}"
 
 
-def _visualizacao_relative_parts(file_name: str) -> tuple[str, ...]:
+def _visualizacao_relative_parts(file_name: str, cargo: CargoDeputado) -> tuple[str, ...]:
     """Remove bucket e prefixo configurado de um caminho retornado pelo HF."""
     normalized = file_name.replace("\\", "/").removeprefix("hf://").strip("/")
     parts = PurePosixPath(normalized).parts
     env = load_env()
-    prefix = _visualizacao_prefix(env)
+    prefix = _visualizacao_prefix(env, cargo)
     prefix_parts = PurePosixPath(prefix).parts
 
     bucket = env.get("HF_BUCKET_URL", "").removeprefix("hf://").strip("/")
@@ -84,28 +95,15 @@ def hf_filesystem(token: str | None) -> HfFileSystem:
 @cached_data(max_entries=8)
 def remote_data_files(remote_base: str, token: str | None) -> list[str]:
     fs = hf_filesystem(token)
-    candidate_roots: list[str] = []
-    for entry in fs.ls(remote_base, detail=False):
-        folder_name = PurePosixPath(entry.rstrip("/")).name.casefold()
-        if folder_name in SHARED_BUCKET_DIRS:
+    root = PurePosixPath(remote_base.removeprefix("hf://"))
+    files = []
+    for path in fs.find(remote_base):
+        file_path = PurePosixPath(path.removeprefix("hf://"))
+        if not file_path.is_relative_to(root) or file_path.suffix.lower() not in SUPPORTED_SUFFIXES:
             continue
-        try:
-            children = fs.ls(entry, detail=False)
-        except Exception:
-            continue
-        if any(_is_year_folder(PurePosixPath(child.rstrip("/")).name) for child in children):
-            candidate_roots.append(entry)
-
-    files: set[str] = set()
-    for candidate_root in candidate_roots:
-        try:
-            files.update(
-                file_path
-                for file_path in fs.find(candidate_root)
-                if PurePosixPath(file_path).suffix.lower() in SUPPORTED_SUFFIXES
-            )
-        except Exception:
-            continue
+        parts = file_path.relative_to(root).parts
+        if len(parts) >= 3 and _is_year_folder(parts[1]) and parts[0].casefold() not in SHARED_BUCKET_DIRS:
+            files.append(path)
     return sorted(files)
 
 
@@ -122,9 +120,9 @@ def sync_deputados(force: bool = False) -> dict[str, Any]:
     return {"remote": remote_base, "files": len(files)}
 
 
-def data_files() -> list[str]:
+def data_files(cargo: CargoDeputado = CargoDeputado.ESTADUAL) -> list[str]:
     env = load_env()
-    return remote_data_files(hf_visualizacao_path(env), env.get("HF_TOKEN"))
+    return remote_data_files(hf_visualizacao_path(env, cargo), env.get("HF_TOKEN"))
 
 
 def _preferred_visualization_year(available_years: set[str]) -> str | None:
@@ -134,9 +132,9 @@ def _preferred_visualization_year(available_years: set[str]) -> str | None:
     return max(numeric_years, key=int) if numeric_years else None
 
 
-def deputado_parts(file_name: str) -> dict[str, str] | None:
-    """Parse {prefix}/{candidate}/{year}/... for state deputy data."""
-    parts = _visualizacao_relative_parts(file_name)
+def deputado_parts(file_name: str, cargo: CargoDeputado = CargoDeputado.ESTADUAL) -> dict[str, str] | None:
+    """Parse {prefix}/{candidate}/{year}/... for the requested office."""
+    parts = _visualizacao_relative_parts(file_name, cargo)
     if len(parts) < 3 or not _is_year_folder(parts[1]):
         return None
 
@@ -148,8 +146,8 @@ def deputado_parts(file_name: str) -> dict[str, str] | None:
         nome_tokens = slug_parts
     return {
         "ano": ano,
-        "cargo": DEFAULT_CANDIDATE_CARGO,
-        "cargo_slug": DEFAULT_VISUALIZACAO_PREFIX,
+        "cargo": VISUALIZACAO_SOURCES[cargo][2],
+        "cargo_slug": VISUALIZACAO_SOURCES[cargo][1],
         "nome": " ".join(nome_tokens).title(),
         "nome_slug": nome_slug,
         "pasta": nome_slug,
@@ -220,12 +218,12 @@ def path_filter_options(files: list[str]) -> dict[str, list[str]]:
     }
 
 
-def deputados_index(files: Sequence[str]) -> list[dict[str, str]]:
+def deputados_index(files: Sequence[str], cargo: CargoDeputado = CargoDeputado.ESTADUAL) -> list[dict[str, str]]:
     years_by_candidate: dict[tuple[str, str], set[str]] = {}
     candidate_details: dict[tuple[str, str], dict[str, str]] = {}
 
     for file_name in files:
-        parsed = deputado_parts(file_name)
+        parsed = deputado_parts(file_name, cargo)
         if not parsed or parsed["base_path"] != parsed["ano"]:
             continue
 
@@ -235,14 +233,14 @@ def deputados_index(files: Sequence[str]) -> list[dict[str, str]]:
 
     rows: list[dict[str, str]] = []
     for key, years in years_by_candidate.items():
-        cargo, pasta = key
+        cargo_label, pasta = key
         selected_year = _preferred_visualization_year(years)
         if selected_year is None:
             continue
         rows.append(
             {
                 "Ano": selected_year,
-                "Cargo": cargo,
+                "Cargo": cargo_label,
                 "Nome": candidate_details[key]["nome"],
                 "Pasta": pasta,
             }
@@ -260,12 +258,13 @@ def deputados_index(files: Sequence[str]) -> list[dict[str, str]]:
 
 
 def selected_deputado_files(
-    files: Sequence[str], filters: dict[str, str], *, strict_year: bool = False,
+    files: Sequence[str], filters: dict[str, str], *,
+    strict_year: bool = False, cargo: CargoDeputado = CargoDeputado.ESTADUAL,
 ) -> list[str]:
     if filters.get("pasta") in (None, "", "Todos"):
         return []
 
-    parsed_files = [(file_name, deputado_parts(file_name)) for file_name in files]
+    parsed_files = [(file_name, deputado_parts(file_name, cargo)) for file_name in files]
     candidate_files = [
         (file_name, parsed)
         for file_name, parsed in parsed_files

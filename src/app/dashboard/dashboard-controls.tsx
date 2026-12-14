@@ -6,6 +6,7 @@ import { Icon } from "@/components/ui/Icon";
 import { useClientReady } from "@/hooks/useMediaQuery";
 import type { Municipality, Option } from "@/lib/dashboard-api";
 
+import { deputyOffices, type DeputyOffice } from "./dashboard-state";
 import styles from "./dashboard.module.css";
 
 export function DashboardControls({ children }: { children: ReactNode }) {
@@ -21,22 +22,38 @@ export function DashboardControls({ children }: { children: ReactNode }) {
   </>;
 }
 
-export function CandidatePicker({ module, candidates, selected }: { module: string; candidates: Option[]; selected: string }) {
+export function CandidatePicker({ module, office, candidates, selected }: {
+  module: string; office: DeputyOffice; candidates: Option[]; selected: string;
+}) {
   const id = useId();
 
   return (
-    <form action="/dashboard" className={styles.candidatePicker} aria-label="Candidatura">
-      <input type="hidden" name="modulo" value={module} />
-      <div className={styles.field}>
-        <label htmlFor={id}>Candidato</label>
-        <select id={id} name="candidato" defaultValue={selected} disabled={!candidates.length}
-          onChange={(event) => event.currentTarget.form?.requestSubmit()}>
-          {candidates.length ? candidates.map(({ id: candidateId, nome }) => <option key={candidateId} value={candidateId}>{nome}</option>)
-            : <option value="">Nenhum candidato disponível</option>}
-        </select>
-      </div>
-      {candidates.length > 0 && <noscript><button className={styles.button} type="submit">Ver candidatura</button></noscript>}
-    </form>
+    <div className={styles.candidatePicker}>
+      <form action="/dashboard" aria-label="Filtrar por cargo">
+        <input type="hidden" name="modulo" value={module} />
+        <div className={styles.field}>
+          <label htmlFor={`${id}-office`}>Cargo</label>
+          <select id={`${id}-office`} name="cargo" defaultValue={office}
+            onChange={(event) => event.currentTarget.form?.requestSubmit()}>
+            {deputyOffices.map(({ id: officeId, label }) => <option key={officeId} value={officeId}>{label}</option>)}
+          </select>
+        </div>
+        <noscript><button className={styles.button} type="submit">Aplicar cargo</button></noscript>
+      </form>
+      <form action="/dashboard" aria-label="Candidatura">
+        <input type="hidden" name="modulo" value={module} />
+        <input type="hidden" name="cargo" value={office} />
+        <div className={styles.field}>
+          <label htmlFor={`${id}-candidate`}>Candidato</label>
+          <select id={`${id}-candidate`} name="candidato" defaultValue={selected} disabled={!candidates.length}
+            onChange={(event) => event.currentTarget.form?.requestSubmit()}>
+            {candidates.length ? candidates.map(({ id: candidateId, nome }) => <option key={candidateId} value={candidateId}>{nome}</option>)
+              : <option value="">Nenhum candidato disponível</option>}
+          </select>
+        </div>
+        {candidates.length > 0 && <noscript><button className={styles.button} type="submit">Ver candidatura</button></noscript>}
+      </form>
+    </div>
   );
 }
 

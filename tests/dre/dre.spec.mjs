@@ -1,5 +1,27 @@
 import { test, expect } from "@playwright/test";
 
+test("o cargo filtra a lista de candidatos e acompanha a navegação", async ({ page }) => {
+  await page.goto("/dashboard?modulo=dre&candidato=padrao");
+  const office = page.getByLabel("Cargo", { exact: true });
+  const candidate = page.getByLabel("Candidato", { exact: true });
+  await expect(office).toHaveValue("deputado_estadual");
+  await expect(candidate.locator("option")).toHaveCount(4);
+
+  await office.selectOption("deputado_federal");
+  await expect(page).toHaveURL(/cargo=deputado_federal/);
+  await expect(candidate.locator("option")).toHaveText(["Candidatura federal de validação", "Outra candidatura federal"]);
+  await expect(candidate).toHaveValue("deputado_federal:padrao");
+  await expect(page.getByRole("heading", { name: "Dinheiro / Espécie", exact: true })).toBeVisible();
+
+  await candidate.selectOption("deputado_federal:outra");
+  await expect(page.getByRole("region", { name: "Candidatura selecionada" })).toContainText("Outra candidatura federal");
+  await expect(page.getByRole("link", { name: "DNA do Eleitor" })).toHaveAttribute("href", /cargo=deputado_federal/);
+
+  await office.selectOption("deputado_estadual");
+  await expect(candidate.locator("option")).toHaveCount(4);
+  await expect(candidate).toHaveValue("padrao");
+});
+
 for (const width of [1440, 1024, 768, 390]) {
   test(`DRE: gráficos e leitura em ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });

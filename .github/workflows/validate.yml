@@ -95,7 +95,7 @@ jobs:
           curl --fail --silent --show-error --max-time 20 http://127.0.0.1:8501/dashboard --output /dev/null
 
           # O catálogo responde 503 sem o Hugging Face. A API só chega a essa etapa com a chave válida.
-          docker logs mandato360-ci 2>&1 | grep -F '"GET /api/v1/candidatos HTTP/1.1" 503'
+          docker logs mandato360-ci 2>&1 | grep -F '"GET /api/v1/candidatos?cargo=deputado_estadual HTTP/1.1" 503'
 
           docker exec -i mandato360-ci /opt/mandato360-api/.venv/bin/python - <<'PY'
           import json

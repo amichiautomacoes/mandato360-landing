@@ -6,6 +6,8 @@ const candidates = [
   { id: "excesso", nome: "Orçamento acima de 100%", cargo: "Deputado estadual", ano_referencia: 2026 },
   { id: "zero", nome: "Receitas iguais a zero", cargo: "Deputado estadual", ano_referencia: 2026 },
   { id: "ausente", nome: "Dados indisponíveis", cargo: "Deputado estadual", ano_referencia: 2026 },
+  { id: "deputado_federal:padrao", nome: "Candidatura federal de validação", cargo: "Deputado federal", ano_referencia: 2026 },
+  { id: "deputado_federal:outra", nome: "Outra candidatura federal", cargo: "Deputado federal", ano_referencia: 2026 },
 ];
 
 function dre(candidate, query) {
@@ -67,8 +69,11 @@ const server = http.createServer((request, response) => {
   const parts = url.pathname.split("/").filter(Boolean);
   response.setHeader("Content-Type", "application/json; charset=utf-8");
   response.setHeader("Cache-Control", "no-store");
-  if (url.pathname === "/api/v1/candidatos") return response.end(JSON.stringify(candidates));
-  const candidate = candidates.find((item) => item.id === parts[3]);
+  if (url.pathname === "/api/v1/candidatos") {
+    const federal = url.searchParams.get("cargo") === "deputado_federal";
+    return response.end(JSON.stringify(candidates.filter(({ id }) => id.startsWith("deputado_federal:") === federal)));
+  }
+  const candidate = candidates.find((item) => item.id === decodeURIComponent(parts[3] ?? ""));
   if (candidate && parts[5] === "dre") return response.end(JSON.stringify(dre(candidate.id, url.searchParams)));
   if (candidate) return response.end(JSON.stringify({ ...candidate, partido: "Validação", total_votos: 42000, foto_disponivel: false }));
   response.statusCode = 404;

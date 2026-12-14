@@ -5,13 +5,18 @@ import pandas as pd
 from fastapi.testclient import TestClient
 
 from eleitoral.api.main import app
+from eleitoral.backend.hf_repository import CargoDeputado
 
 
 PREFIX = "/api/v1/candidatos/ana/2026"
 ROOT = "dep_estadual/ana/2026/"
 KEY = "chave-do-teste-unitario"
 PRIVATE_DOCUMENT = "00000000000"
-ENV = {"HF_BUCKET_URL": "hf://buckets/testes/eleitoral", "MANDATO360_API_KEY": KEY}
+ENV = {
+    "HF_BUCKET_URL": "hf://buckets/testes/eleitoral",
+    "HF_VISUALIZACAO_PREFIX": "dep_estadual",
+    "MANDATO360_API_KEY": KEY,
+}
 
 
 class ApiTests(unittest.TestCase):
@@ -79,7 +84,13 @@ class ApiTests(unittest.TestCase):
                 "funcao_descricao": "Saúde", "tipo_indicacao": "Individual",
             }]),
         }
-        self.catalog = self.enterContext(patch("eleitoral.backend.hf_repository.data_files", side_effect=lambda: list(self.frames)))
+        def files_for_office(cargo: CargoDeputado):
+            prefix = "dep_federais/" if cargo == CargoDeputado.FEDERAL else "dep_estadual/"
+            return [path for path in self.frames if path.startswith(prefix)]
+
+        self.catalog = self.enterContext(patch(
+            "eleitoral.backend.hf_repository.data_files", side_effect=files_for_office,
+        ))
         self.enterContext(patch("eleitoral.backend.hf_repository.load_env", return_value=ENV))
         self.enterContext(patch("eleitoral.api.common.load_env", return_value=ENV))
         self.enterContext(patch(
@@ -136,6 +147,20 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.client.get("/api/v1/candidatos/desconhecido/2026").status_code, 404)
         self.frames["dep_estadual/ana/2024/territorio/stage01a_municipios.parquet"] = pd.DataFrame([{"qt_votos": 24}])
         self.assertEqual(self.get("/api/v1/candidatos/ana/2024")["total_votos"], 24)
+
+    def test_catalog_and_profile_do_not_mix_identical_folders_across_offices(self):
+        route = "/api/v1/candidatos"
+        self.assertEqual(self.get(route, params={"cargo": "deputado_federal"}), [])
+        self.frames["dep_federais/ana/2026/territorio/stage01a_municipios.parquet"] = pd.DataFrame([{"qt_votos": 120}])
+
+        state = self.get(route, params={"cargo": "deputado_estadual"})
+        federal = self.get(route, params={"cargo": "deputado_federal"})
+        self.assertEqual([candidate["id"] for candidate in state], ["ana"])
+        self.assertEqual([candidate["id"] for candidate in federal], ["deputado_federal:ana"])
+        self.assertEqual(federal[0]["cargo"], "Deputado Federal")
+        self.assertEqual(self.get(PREFIX)["total_votos"], 80)
+        self.assertEqual(self.get(route + "/deputado_federal%3Aana/2026")["total_votos"], 120)
+        self.assertEqual(self.client.get(route, params={"cargo": "invalido"}).status_code, 422)
 
     def test_dre_preserves_decimal_and_uses_opaque_supplier_identifiers(self):
         route = PREFIX + "/dre"

@@ -7,21 +7,25 @@ import pandas as pd
 
 from . import hf_repository as repository
 from .cache import cached_data
+from .hf_repository import CargoDeputado
 
 
 @dataclass(frozen=True)
 class CandidateCatalog:
     _files: tuple[str, ...] = field(default=(), repr=False)
+    cargo: CargoDeputado = CargoDeputado.ESTADUAL
 
     @classmethod
-    def load(cls) -> 'CandidateCatalog':
-        return cls(tuple(repository.data_files()))
+    def load(cls, cargo: CargoDeputado = CargoDeputado.ESTADUAL) -> 'CandidateCatalog':
+        return cls(tuple(repository.data_files(cargo)), cargo)
 
     def candidates(self) -> list[dict[str, str]]:
-        return repository.deputados_index(self._files)
+        return repository.deputados_index(self._files, self.cargo)
 
     def select(self, selection: dict[str, str], *, strict_year: bool = False) -> 'CandidateData':
-        files = repository.selected_deputado_files(self._files, selection, strict_year=strict_year)
+        files = repository.selected_deputado_files(
+            self._files, selection, strict_year=strict_year, cargo=self.cargo,
+        )
         return CandidateData(tuple(files))
 
 
