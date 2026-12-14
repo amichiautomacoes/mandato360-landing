@@ -97,7 +97,7 @@ def remote_data_files(remote_base: str, token: str | None) -> list[str]:
     fs = hf_filesystem(token)
     root = PurePosixPath(remote_base.removeprefix("hf://"))
     files = []
-    for path in fs.find(remote_base):
+    for path in fs.find(remote_base, refresh=True):
         file_path = PurePosixPath(path.removeprefix("hf://"))
         if not file_path.is_relative_to(root) or file_path.suffix.lower() not in SUPPORTED_SUFFIXES:
             continue
