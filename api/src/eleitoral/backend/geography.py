@@ -1,6 +1,7 @@
-import unicodedata
-
 import json
+import unicodedata
+from pathlib import Path
+
 import pandas as pd
 import pyarrow.parquet as pq
 from pyproj import CRS, Transformer
@@ -15,6 +16,10 @@ from . import hf_repository as repository
 class GeographyUnavailable(RuntimeError):
     """A required geographic source is missing or could not be read."""
 
+
+STATE_GEOGRAPHY_DIR = Path(__file__).with_name("geography_data")
+STATE_GEOGRAPHY_LAYERS = {"municipio", "mesorregiao"}
+STATE_GEOGRAPHY_REFERENCE = "municipios_mg_mesorregioes.parquet"
 
 GEOGRAPHY_FILES = {
     "municipio": "MG_municipios_2022.parquet",
@@ -149,11 +154,15 @@ def load_area_ponderada_bairro_crosswalk() -> pd.DataFrame:
 
 
 def _read_geo_parquet(
-    path: str, *, columns: list[str], filters: list[tuple] | None = None
+    path: str | Path, *, columns: list[str], filters: list[tuple] | None = None
 ) -> pd.DataFrame:
-    """Read GeoParquet with pandas and decode its WKB geometry for Plotly."""
-    env = repository.load_env()
-    with repository.hf_filesystem(env.get("HF_TOKEN")).open(path, "rb") as source:
+    """Read GeoParquet and decode its WKB geometry in EPSG:4326."""
+    if isinstance(path, Path):
+        source = path.open("rb")
+    else:
+        env = repository.load_env()
+        source = repository.hf_filesystem(env.get("HF_TOKEN")).open(path, "rb")
+    with source:
         metadata = pq.read_metadata(source).metadata or {}
         geo_metadata = json.loads(metadata.get(b"geo", b"{}"))
         geometry_column = geo_metadata.get("primary_column", "geometry")
@@ -201,6 +210,11 @@ def load_geo_layer(granularity: str) -> pd.DataFrame:
         raise ValueError(f"Granularidade geogrÃ¡fica desconhecida: {granularity}")
     if granularity in CROSSWALK_FILES:
         return crosswalk_mesh(granularity)
+    if granularity in STATE_GEOGRAPHY_LAYERS:
+        return _read_geo_parquet(
+            STATE_GEOGRAPHY_DIR / GEOGRAPHY_FILES[granularity],
+            columns=GEOGRAPHY_COLUMNS[granularity],
+        )
     env = repository.load_env()
     bucket_url = env.get("HF_BUCKET_URL", "").rstrip("/")
     if not bucket_url:
@@ -209,18 +223,12 @@ def load_geo_layer(granularity: str) -> pd.DataFrame:
     return _read_geo_parquet(path, columns=GEOGRAPHY_COLUMNS[granularity])
 
 
-@cached_data(scope=geography_cache_scope)
-def load_geo_reference() -> tuple[dict | None, pd.DataFrame | None, pd.DataFrame | None, pd.DataFrame | None]:
-    env = repository.load_env()
-    bucket_url = env.get("HF_BUCKET_URL", "").rstrip("/")
-    if not bucket_url:
-        return None, None, None, None
-
-    fs = repository.hf_filesystem(env.get("HF_TOKEN"))
+@cached_data(max_entries=1)
+def load_geo_reference() -> tuple[dict, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     try:
         municipalities = load_geo_layer("municipio")[["code_muni", "name_muni", "geometry"]]
         mesoregions = load_geo_layer("mesorregiao")[["name_meso", "geometry"]]
-        with fs.open(geography_reference_path(env, "municipios_mg_mesorregioes.parquet"), "rb") as source:
+        with (STATE_GEOGRAPHY_DIR / STATE_GEOGRAPHY_REFERENCE).open("rb") as source:
             reference = pd.read_parquet(source)
     except Exception as exc:
         raise GeographyUnavailable("Não foi possível carregar a referência territorial de MG.") from exc

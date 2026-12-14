@@ -16,8 +16,8 @@ uv run --locked uvicorn eleitoral.api.main:app --reload
 | --- | --- |
 | `HF_BUCKET_URL` | URL do bucket Hugging Face |
 | `HF_VISUALIZACAO_PREFIX` | Pasta das candidaturas, com padrão `dep_estadual` |
-| `HF_GEOGRAPHY_PREFIX` | Pasta das malhas, com padrão `IBGE/malha_mapas` |
-| `HF_GEOGRAPHY_REFERENCE_PREFIX` | Pasta das referências IBGE e TSE, com padrão `IBGE/MG/dadosterritorio` |
+| `HF_GEOGRAPHY_PREFIX` | Pasta das malhas de bairros e setores, com padrão `IBGE/malha_mapas` |
+| `HF_GEOGRAPHY_REFERENCE_PREFIX` | Pasta das referências intramunicipais IBGE e TSE, com padrão `IBGE/MG/dadosterritorio` |
 | `HF_TOKEN` | Credencial de leitura do bucket quando necessário |
 | `MANDATO360_API_KEY` | Chave de integração compartilhada entre o backend e o servidor Next.js |
 
@@ -43,6 +43,8 @@ Todas as rotas de dados têm o prefixo `/api/v1`. Nas rotas de candidatura, use 
 | Seletores e malhas de Minas Gerais | `GET /geografia/municipios` e `GET /geografia/malhas/{nivel}` |
 
 O filtro `eleicao` aceita `2018`, `2022`, `2026` ou `projecao-2030`. No mapa estadual, `nivel` é `municipio` ou `mesorregiao`. As malhas estaduais usam `municipios` ou `mesorregioes` e podem ser reaproveitadas entre candidaturas. Use `properties.id` no GeoJSON para relacionar os polígonos aos registros de métricas.
+
+As malhas municipais e mesorregionais de MG e a tabela de correspondência IBGE/TSE são versionadas em [`geography_data/`](src/eleitoral/backend/geography_data/) e instaladas junto com a API na imagem Docker. Os dois arquivos de geometria vêm de `IBGE/malha_mapas` e a tabela de `IBGE/MG/dadosterritorio` no bucket de dados. Para atualizar a referência estadual, versione os novos arquivos e gere outro deploy. As rotas de geografia estadual leem essa cópia da imagem. Os dados das candidaturas e as referências intramunicipais são lidos no Hugging Face.
 
 A distribuição do DNA aceita `mesorregiao` e `municipio` como recortes. A DRE aceita `tipo_doador`, `top10`, `situacao_atribuicao`, `recorte_execucao`, `grupo_execucao`, `comparar_execucao`, `recorte_destino` e `fonte`. `comparar_execucao` seleciona a comparação por categoria ou fornecedor no recorte global. Os identificadores para escolher um grupo de execução vêm de `execucao.grupos`. A API usa identificadores opacos para grupos e omite as colunas de CPF e CNPJ. Uma rotação da chave muda esses identificadores, que devem ser usados na mesma consulta e recorte em que foram carregados.
 

@@ -8,7 +8,7 @@ docs/taste/** -text -whitespace
 # Mantem a formatacao original da licenca da fonte.
 public/fonts/Montserrat-OFL.txt -whitespace
 
-# Midias e fontes sao arquivos binarios.
+# Midias, fontes e dados Parquet sao arquivos binarios.
 *.png binary
 *.jpg binary
 *.jpeg binary
@@ -23,3 +23,4 @@ public/fonts/Montserrat-OFL.txt -whitespace
 *.otf binary
 *.pdf binary
 *.zip binary
+*.parquet binary

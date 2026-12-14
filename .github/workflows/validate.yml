@@ -97,6 +97,27 @@ jobs:
           # O catálogo responde 503 sem o Hugging Face. A API só chega a essa etapa com a chave válida.
           docker logs mandato360-ci 2>&1 | grep -F '"GET /api/v1/candidatos HTTP/1.1" 503'
 
+          docker exec -i mandato360-ci /opt/mandato360-api/.venv/bin/python - <<'PY'
+          import json
+          from urllib.request import Request, urlopen
+
+          def geography(resource):
+              request = Request(
+                  f"http://127.0.0.1:8000/api/v1/geografia/{resource}",
+                  headers={"Authorization": "Bearer chave-do-teste-container"},
+              )
+              with urlopen(request, timeout=10) as response:
+                  return json.load(response)
+
+          municipalities = geography("municipios")
+          municipal_mesh = geography("malhas/municipios")["features"]
+          regional_mesh = geography("malhas/mesorregioes")["features"]
+          assert len(municipalities) == len(municipal_mesh) == 853
+          assert len(regional_mesh) == 12
+          assert {town["id"] for town in municipalities} == {shape["properties"]["id"] for shape in municipal_mesh}
+          assert next(town["codigo_tse"] for town in municipalities if town["id"] == "3106200") == "41238"
+          PY
+
           docker stop --time 10 mandato360-ci
           test "$(docker inspect --format '{{.State.ExitCode}}' mandato360-ci)" = 0
 
