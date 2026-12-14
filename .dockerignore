@@ -16,3 +16,11 @@
 !scripts/**
 !public/
 !public/**
+!api/
+!api/pyproject.toml
+!api/uv.lock
+!api/src/
+!api/src/**
+**/.env*
+**/__pycache__
+**/*.py[cod]

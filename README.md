@@ -60,37 +60,17 @@ Nenhum segredo pessoal é necessário para essa verificação automática. Os te
 
 Auditoria de dependências em 18/11/2026: `npm audit --omit=dev` encontrou **zero vulnerabilidades nas dependências de produção**. A auditoria completa registrou 14 pacotes afetados na cadeia das ferramentas de desenvolvimento por um único [aviso do picomatch, sem versão corrigida informada](https://github.com/advisories/GHSA-fc5q-39xc-vjpf). Esse ponto fica registrado para manutenção; as versões do Next.js e das ferramentas foram mantidas.
 
-## Publicação conjunta no EasyPanel
+## Publicar um contêiner no EasyPanel
 
-O [`compose.yaml`](compose.yaml) constrói duas imagens. O Next.js consulta `http://backend:8000` pela rede interna, e o domínio público aponta para a landing.
+1. Use um serviço **App** ligado ao repositório `amichiautomacoes/mandato360-landing`. Selecione a branch do deploy, use `/` como **Build Path** e selecione o builder **Dockerfile** com o arquivo `Dockerfile` da raiz.
+2. No **Environment** desse App, configure `MANDATO360_API_KEY` e `HF_BUCKET_URL`. Para um bucket privado, configure também `HF_TOKEN`. Copie os valores de `HF_VISUALIZACAO_PREFIX`, `HF_GEOGRAPHY_PREFIX` e `HF_GEOGRAPHY_REFERENCE_PREFIX` se o serviço da API já utiliza caminhos personalizados. [Exemplo de configuração](.env.example)
+3. No domínio público do site, mantenha HTTPS e aponte para o App com protocolo interno HTTP e porta `8501`.
+4. Após publicar, confira a resposta HTTP 200 em `/api/health` e a lista de candidaturas em `/dashboard`. Em uma migração, conclua essa conferência antes de desativar o serviço antigo da API.
 
-1. Crie um serviço **Compose** ligado ao repositório `amichiautomacoes/mandato360-landing`. Selecione a branch da versão, **Build Path** `/` e **Docker Compose File** `compose.yaml`.
-2. Em **Environment**, habilite **Create .env file** e configure `MANDATO360_API_KEY` e `HF_BUCKET_URL`. Para um bucket privado, informe `HF_TOKEN`. Os demais valores e seus padrões estão em [`.env.example`](.env.example).
-3. Publique o serviço. Para validar a migração, aponte um domínio temporário ao contêiner **landing**, protocolo **HTTP**, porta **8501**. A API é acessada internamente pelo nome `backend`.
-4. Confira `GET /api/health` e abra `/dashboard` para validar a lista de candidatos antes de direcionar o domínio principal ao novo serviço.
+O contêiner inicia o Next.js e o FastAPI. O Next.js consulta `http://127.0.0.1:8000` dentro do próprio contêiner do EasyPanel. A porta `8000` fica restrita ao contêiner e a variável `MANDATO360_API_URL` é definida automaticamente pelo inicializador. O healthcheck do Docker verifica os dois processos.
 
-O Compose repassa a mesma chave de integração aos dois contêineres. As variáveis do Hugging Face são usadas pelo Python. O EasyPanel constrói as duas imagens e fornece o acesso externo à landing.
+O [`compose.yaml`](compose.yaml) também publica a imagem em um único serviço, chamado `landing`. [Serviço App no EasyPanel](https://easypanel.io/docs/services/app)
 
-[Documentação do serviço Compose no EasyPanel](https://easypanel.io/docs/services/compose)
-
-## Publicação da landing em um serviço App
-
-A imagem Docker será construída no EasyPanel. A preparação local usa apenas Node.js; não é necessário abrir Docker nesta máquina.
-
-1. Crie ou atualize o serviço **App** ligado ao repositório `amichiautomacoes/mandato360-landing`, branch `main`.
-2. Selecione **Build Path** `/` e o builder **Dockerfile**, arquivo `Dockerfile`.
-3. Configure `MANDATO360_API_URL` com o endereço HTTP/HTTPS do backend acessível pelo serviço Next.js. Configure `MANDATO360_API_KEY` com a chave de integração já definida no serviço Python.
-4. No domínio, use protocolo interno **HTTP** e porta de destino **8501**. Se o serviço definir `PORT`, use esse mesmo valor no domínio. O certificado HTTPS e o roteamento externo ficam a cargo do EasyPanel.
-5. Publique a versão atualizada. O build executa `npm ci`, as verificações de qualidade e a compilação de produção; uma falha interrompe a construção.
-6. Confira os logs e `GET /api/health`, que deve responder HTTP 200 com `{"status":"ok"}`. Abra `/dashboard`, troque de candidato e confira os indicadores no domínio publicado.
-
-O Dockerfile usa Node.js 22, instalação pelo `package-lock.json`, etapas separadas de instalação/compilação/execução e usuário sem privilégios de root. A imagem final recebe somente o pacote standalone. O healthcheck consulta `/api/health` a cada 30 segundos. Logs seguem para a saída do container.
-
-O contexto do build inclui apenas código, testes, configurações e mídias necessários. Arquivos `.env`, credenciais, histórico Git, skills, documentação, `node_modules` local e arquivos gerados ficam fora da imagem.
-
-A landing e o dashboard são sem estado e funcionam sem banco ou volume persistente. O servidor Next.js envia a credencial ao backend no cabeçalho `Authorization: Bearer`. A rota `/dashboard` informa quando o catálogo está indisponível.
-
-Referências: [build no EasyPanel](https://easypanel.io/docs/builders), [domínios e variáveis do serviço App](https://easypanel.io/docs/services/app) e [pacote standalone do Next.js](https://nextjs.org/docs/app/api-reference/config/next-config-js/output).
 
 ## Dashboard eleitoral
 
@@ -133,9 +113,9 @@ Edite os textos e configurações em `src/data/content.json`. As imagens, os ví
 | `public/` | 153 arquivos de mídia e licença da fonte |
 | `tests/` | Testes das interações |
 | `api/` | API FastAPI, cálculos eleitorais em Python, testes e Dockerfile |
-| `compose.yaml` | Publicação conjunta da landing e da API |
+| `compose.yaml` | Publicação de um único serviço para a landing e a API |
 | `scripts/prepare-standalone.mjs` | Inclusão de mídias e arquivos estáticos no pacote de produção |
-| `Dockerfile` | Imagem de produção para o EasyPanel |
+| `Dockerfile` | Imagem de produção com Next.js e FastAPI para o EasyPanel |
 | `.agents/skills/` | Ferramentas de apoio ao desenvolvimento |
 | `.github/workflows/validate.yml` | Verificação automática no GitHub |
 | `docs/taste/` | Descrição e manifesto da cópia Taste; `reference-project/` é um arquivo de referência somente local |

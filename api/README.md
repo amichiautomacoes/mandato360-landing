@@ -58,9 +58,9 @@ Comece pelo catálogo de candidatos e pela DRE. Os mapas podem carregar a malha 
 
 ## Deploy
 
-Para publicar a API junto com a landing e o dashboard, use o [Compose na raiz do repositório](../README.md#publicação-conjunta-no-easypanel). O Compose repassa a mesma chave aos dois serviços e conecta o Next.js à API pela rede interna.
+Para publicar a API junto com a landing e o dashboard, use o [Dockerfile da raiz no EasyPanel](../README.md#publicar-um-contêiner-no-easypanel). Os dois processos usam a mesma chave no mesmo contêiner. O Next.js consulta a API na porta interna `8000`.
 
-O Dockerfile prepara a API para escutar na porta `8000`. Configure o domínio, as variáveis de ambiente e o healthcheck `/health` na plataforma que executará o contêiner.
+Para executar a API isoladamente, o Dockerfile da pasta `api/` prepara um contêiner que escuta na porta `8000` e verifica a rota `/health`.
 
 ```powershell
 docker build -t backend-mandato360 .

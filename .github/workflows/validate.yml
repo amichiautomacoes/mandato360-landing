@@ -70,6 +70,40 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  validate_container:
+    name: Contêiner único do Mandato360
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Obter os arquivos
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Construir a imagem de produção
+        run: docker build --tag mandato360:ci .
+
+      - name: Conferir os dois serviços e a comunicação interna
+        run: |
+          docker run --detach --name mandato360-ci \
+            --publish 127.0.0.1:8501:8501 \
+            --env MANDATO360_API_KEY=chave-do-teste-container \
+            --env MANDATO360_API_URL=https://exemplo.invalid \
+            mandato360:ci
+
+          timeout 60s bash -c 'until docker exec mandato360-ci node check-container.mjs; do sleep 2; done'
+          curl --fail --silent --show-error --max-time 20 http://127.0.0.1:8501/dashboard --output /dev/null
+
+          # O catálogo responde 503 sem o Hugging Face. A API só chega a essa etapa com a chave válida.
+          docker logs mandato360-ci 2>&1 | grep -F '"GET /api/v1/candidatos HTTP/1.1" 503'
+
+          docker stop --time 10 mandato360-ci
+          test "$(docker inspect --format '{{.State.ExitCode}}' mandato360-ci)" = 0
+
+      - name: Mostrar os logs se o teste falhar
+        if: failure()
+        run: docker logs mandato360-ci
+
   validate_backend:
     name: API Mandato360
     runs-on: ubuntu-24.04
